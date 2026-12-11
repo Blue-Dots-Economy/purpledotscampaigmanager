@@ -19,6 +19,8 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as UserLevelAnalysisRouteImport } from './routes/user-level-analysis'
 import { Route as CampaignsCampaignRouteImport } from './routes/campaigns_.$campaign'
 import { Route as ReviewCallIdRouteImport } from './routes/review_.$callId'
+import { Route as ApiAuthCallbackRouteImport } from './routes/api/auth/callback'
+import { Route as ApiAuthStartRouteImport } from './routes/api/auth/start'
 import { Route as ApiPublicHooksSyncSnapshotsRouteImport } from './routes/api/public/hooks/sync-snapshots'
 
 const IndexRoute = IndexRouteImport.update({
@@ -71,6 +73,16 @@ const ReviewCallIdRoute = ReviewCallIdRouteImport.update({
   path: '/review/$callId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAuthCallbackRoute = ApiAuthCallbackRouteImport.update({
+  id: '/api/auth/callback',
+  path: '/api/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthStartRoute = ApiAuthStartRouteImport.update({
+  id: '/api/auth/start',
+  path: '/api/auth/start',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicHooksSyncSnapshotsRoute =
   ApiPublicHooksSyncSnapshotsRouteImport.update({
     id: '/api/public/hooks/sync-snapshots',
@@ -89,6 +101,8 @@ export interface FileRoutesByFullPath {
   '/user-level-analysis': typeof UserLevelAnalysisRoute
   '/campaigns/$campaign': typeof CampaignsCampaignRoute
   '/review/$callId': typeof ReviewCallIdRoute
+  '/api/auth/callback': typeof ApiAuthCallbackRoute
+  '/api/auth/start': typeof ApiAuthStartRoute
   '/api/public/hooks/sync-snapshots': typeof ApiPublicHooksSyncSnapshotsRoute
 }
 export interface FileRoutesByTo {
@@ -102,6 +116,8 @@ export interface FileRoutesByTo {
   '/user-level-analysis': typeof UserLevelAnalysisRoute
   '/campaigns/$campaign': typeof CampaignsCampaignRoute
   '/review/$callId': typeof ReviewCallIdRoute
+  '/api/auth/callback': typeof ApiAuthCallbackRoute
+  '/api/auth/start': typeof ApiAuthStartRoute
   '/api/public/hooks/sync-snapshots': typeof ApiPublicHooksSyncSnapshotsRoute
 }
 export interface FileRoutesById {
@@ -116,6 +132,8 @@ export interface FileRoutesById {
   '/user-level-analysis': typeof UserLevelAnalysisRoute
   '/campaigns_/$campaign': typeof CampaignsCampaignRoute
   '/review_/$callId': typeof ReviewCallIdRoute
+  '/api/auth/callback': typeof ApiAuthCallbackRoute
+  '/api/auth/start': typeof ApiAuthStartRoute
   '/api/public/hooks/sync-snapshots': typeof ApiPublicHooksSyncSnapshotsRoute
 }
 export interface FileRouteTypes {
@@ -131,6 +149,8 @@ export interface FileRouteTypes {
     | '/user-level-analysis'
     | '/campaigns/$campaign'
     | '/review/$callId'
+    | '/api/auth/callback'
+    | '/api/auth/start'
     | '/api/public/hooks/sync-snapshots'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -144,6 +164,8 @@ export interface FileRouteTypes {
     | '/user-level-analysis'
     | '/campaigns/$campaign'
     | '/review/$callId'
+    | '/api/auth/callback'
+    | '/api/auth/start'
     | '/api/public/hooks/sync-snapshots'
   id:
     | '__root__'
@@ -157,6 +179,8 @@ export interface FileRouteTypes {
     | '/user-level-analysis'
     | '/campaigns_/$campaign'
     | '/review_/$callId'
+    | '/api/auth/callback'
+    | '/api/auth/start'
     | '/api/public/hooks/sync-snapshots'
   fileRoutesById: FileRoutesById
 }
@@ -171,6 +195,8 @@ export interface RootRouteChildren {
   UserLevelAnalysisRoute: typeof UserLevelAnalysisRoute
   CampaignsCampaignRoute: typeof CampaignsCampaignRoute
   ReviewCallIdRoute: typeof ReviewCallIdRoute
+  ApiAuthCallbackRoute: typeof ApiAuthCallbackRoute
+  ApiAuthStartRoute: typeof ApiAuthStartRoute
   ApiPublicHooksSyncSnapshotsRoute: typeof ApiPublicHooksSyncSnapshotsRoute
 }
 
@@ -246,6 +272,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReviewCallIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/auth/callback': {
+      id: '/api/auth/callback'
+      path: '/api/auth/callback'
+      fullPath: '/api/auth/callback'
+      preLoaderRoute: typeof ApiAuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/start': {
+      id: '/api/auth/start'
+      path: '/api/auth/start'
+      fullPath: '/api/auth/start'
+      preLoaderRoute: typeof ApiAuthStartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/sync-snapshots': {
       id: '/api/public/hooks/sync-snapshots'
       path: '/api/public/hooks/sync-snapshots'
@@ -267,6 +307,8 @@ const rootRouteChildren: RootRouteChildren = {
   UserLevelAnalysisRoute: UserLevelAnalysisRoute,
   CampaignsCampaignRoute: CampaignsCampaignRoute,
   ReviewCallIdRoute: ReviewCallIdRoute,
+  ApiAuthCallbackRoute: ApiAuthCallbackRoute,
+  ApiAuthStartRoute: ApiAuthStartRoute,
   ApiPublicHooksSyncSnapshotsRoute: ApiPublicHooksSyncSnapshotsRoute,
 }
 export const routeTree = rootRouteImport

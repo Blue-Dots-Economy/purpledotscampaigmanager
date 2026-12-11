@@ -1,5 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { keycloakSignInAvailable } from "@/lib/keycloak.functions";
 import logoAsset from "@/assets/purple-dots-logo.png.asset.json";
 import logoDarkAsset from "@/assets/purple-dots-logo-dark.png.asset.json";
 import { Input } from "@/components/ui/input";
@@ -10,6 +13,16 @@ import { AuroraFlow } from "@/components/AuroraFlow";
 import { useTheme, resolveDark } from "@/lib/theme";
 
 
+type OtpError = { code: "expired" | "signin_failed" | "no_account" | "unavailable"; email: string };
+const OTP_ERRORS = ["expired", "signin_failed", "no_account", "unavailable"] as const;
+
+function otpErrorText(e: OtpError): string {
+  if (e.code === "expired") return "That sign-in took too long. Please try again.";
+  if (e.code === "signin_failed") return "Sign-in could not be completed. Please try again, or use your email and password.";
+  if (e.code === "unavailable") return "OTP sign-in is not configured yet.";
+  return `Signed in as ${e.email || "that address"}, but that address has no access to Purple Dots yet. Ask an administrator to add it.`;
+}
+
 export const Route = createFileRoute("/login")({
   component: LoginPage,
 });
@@ -19,6 +32,21 @@ function LoginPage() {
   const navigate = useNavigate();
   const [reason, setReason] = useState<string | null>(null);
   useEffect(() => { setReason(new URLSearchParams(window.location.search).get("reason")); }, []);
+  const [otpError, setOtpError] = useState<OtpError | null>(null);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const code = OTP_ERRORS.find((c) => c === url.searchParams.get("error"));
+    if (!url.searchParams.has("error") && !url.searchParams.has("email")) return;
+    if (code) setOtpError({ code, email: (url.searchParams.get("email") ?? "").slice(0, 254) });
+    // Strip the parameters so a refresh does not re-show a stale message.
+    url.searchParams.delete("error");
+    url.searchParams.delete("email");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, []);
+  const checkOtp = useServerFn(keycloakSignInAvailable);
+  // Unavailable, still loading and failed all render nothing: one way in shows one way in.
+  const otpAvailable = useQuery({ queryKey: ["keycloak-sign-in-available"], queryFn: () => checkOtp(), staleTime: 60_000, retry: false }).data?.available === true;
+  const [otpStarting, setOtpStarting] = useState(false);
   const { theme } = useTheme();
   const isDark = resolveDark(theme);
   const [email, setEmail] = useState("");
@@ -57,6 +85,9 @@ function LoginPage() {
             Live participant data needs a fresh sign-in after the latest update. Sign in again to continue — your work is unaffected.
           </p>
         )}
+        {otpError && (
+          <p role="alert" className="mt-4 text-xs text-rose-600">{otpErrorText(otpError)}</p>
+        )}
         <form onSubmit={onSubmit} className="mt-6 space-y-4">
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-foreground" htmlFor="email">Email</label>
@@ -88,6 +119,24 @@ function LoginPage() {
           )}
           <Button type="submit" className="w-full">Sign in</Button>
         </form>
+        {otpAvailable && (
+          <>
+            <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground" role="separator" aria-label="or">
+              <span className="h-px flex-1 bg-border" />
+              <span aria-hidden>or</span>
+              <span className="h-px flex-1 bg-border" />
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              className="w-full"
+              disabled={otpStarting}
+              onClick={() => { setOtpStarting(true); window.location.assign("/api/auth/start"); }}
+            >
+              {otpStarting ? "Taking you to sign-in…" : "Sign in with OTP"}
+            </Button>
+          </>
+        )}
       </div>
     </div>
   );
