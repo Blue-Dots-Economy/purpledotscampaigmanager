@@ -48,7 +48,7 @@ export function PickCohort({ state, onChange, locked, onUse }: {
   const set = (key: CohortArrayKey | "needs_only", value: string[] | boolean) => onChange({ ...state, [key]: value });
 
   return (
-    <Panel title="Step 3 · Pick a cohort" description="Choose people from the live database — the DPG places the calls"
+    <Panel title="Step 2 · Pick a cohort" description="Choose people from the live database — the DPG places the calls"
       action={preview.data && waiting ? <span role="status" className="flex items-center gap-1 text-xs text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" /> Updating…</span> : undefined}>
       {options.isPending && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading filters…</p>}
       {options.isError && <div role="alert" className="space-y-2 text-sm text-destructive"><p>Cohort filters could not be loaded.</p><Button variant="outline" onClick={() => options.refetch()}>Retry</Button></div>}

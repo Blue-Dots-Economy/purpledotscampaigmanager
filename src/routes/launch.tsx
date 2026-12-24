@@ -83,8 +83,8 @@ export const Route = createFileRoute("/launch")({
 
 const STEPS = [
   "Program",
-  "Agent",
   "Audience",
+  "Agent",
   "Schedule",
   "Concurrency",
   "Review",
@@ -270,8 +270,8 @@ function LaunchWizard() {
 
   const canNext = useMemo(() => {
     if (step === 0) return !!program;
-    if (step === 1) return !!agentId;
-    if (step === 2) {
+    if (step === 2) return !!agentId;
+    if (step === 1) {
       if (source === "cohort") return (lockedCohort?.total ?? 0) > 0;
       if (!report) return false;
       if (report.missingCols.length > 0) return false;
@@ -455,8 +455,8 @@ function LaunchWizard() {
         </Panel>
       )}
 
-      {step === 1 && (
-        <Panel title="Step 2 · Agent" description="Choose which Raya agent will place the calls">
+      {step === 2 && (
+        <Panel title="Step 3 · Agent" description="Choose which Raya agent will place the calls">
           {agentsQuery.isLoading && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading agents…</div>
           )}
@@ -507,7 +507,7 @@ function LaunchWizard() {
         </Panel>
       )}
 
-      {step === 2 && (
+      {step === 1 && (
         <div className="space-y-4">
           {ENABLE_COHORT_AUDIENCE && <div className="grid gap-3 sm:grid-cols-2 max-w-xl">
             {([
@@ -799,7 +799,7 @@ function UploadStep({
   const [drag, setDrag] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   return (
-    <Panel title="Step 3 · Upload & validate" description="Drop a CSV — we validate before any Raya call is made">
+    <Panel title="Step 2 · Upload & validate" description="Drop a CSV — we validate before any Raya call is made">
       <div
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
         onDragLeave={() => setDrag(false)}
