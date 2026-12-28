@@ -140,7 +140,7 @@ export const rayaStartBatch = createServerFn({ method: "POST" })
 
 // ---------- listAgents ----------
 export const rayaListAgents = createServerFn({ method: "GET" })
-  .inputValidator((data: { page?: number; pageSize?: number }) => data)
+  .inputValidator((data: { page?: number; pageSize?: number } | undefined) => data ?? {})
   .handler(async ({ data }) => {
     const agents = await fetchAllRayaAgents(
       (path) => rayaFetch(path, { method: "GET" }, { maxAttempts: 1 }),

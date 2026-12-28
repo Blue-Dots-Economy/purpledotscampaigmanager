@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
-import { authorizeUrl, emailFromIdToken, handshakeSessionConfig, keycloakConfigured, pkceChallenge, pkcePair, randomNonce, randomState } from "./keycloak.server";
+import { authorizeUrl, emailFromIdToken, handshakeSessionConfig, keycloakConfigured, missingKeycloakKeys, pkceChallenge, pkcePair, randomNonce, randomState } from "./keycloak.server";
 
 const env = { KEYCLOAK_URL: "https://kc.example.org/", KEYCLOAK_REALM: "aggregator", KEYCLOAK_CLIENT_ID: "purple-dots", KEYCLOAK_CLIENT_SECRET: "s3cret" };
 const token = (claims: unknown) => `h.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.sig`;
@@ -75,8 +75,6 @@ describe("handshakeSessionConfig", () => {
     expect(() => handshakeSessionConfig("short", "https://app.example/")).toThrow();
   });
 });
-import { describe, expect, it } from "bun:test";
-import { keycloakConfigured, missingKeycloakKeys } from "./keycloak.server";
 
 const full = {
   KEYCLOAK_URL: "https://auth-purpledots.depwd.gov.in/auth",
