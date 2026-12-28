@@ -34,9 +34,9 @@ export const fetchCohortPreview = createServerFn({ method: "POST" })
     return {
       total: count(data.total), located_total: count(data.located_total), never_called: count(data.never_called),
       called_before: count(data.called_before), max_calls_seen: count(data.max_calls_seen), with_needs: count(data.with_needs),
-      by_org: (data.by_org ?? []).map((r: Record<string, unknown>) => ({ org_name: text(r.org_name) ?? "", total: count(r.total) })),
-      by_category: (data.by_category ?? []).map((r: Record<string, unknown>) => ({ category: text(r.category) ?? "", total: count(r.total) })),
-      by_request: (data.by_request ?? []).map((r: Record<string, unknown>) => ({ request: text(r.request) ?? "", total: count(r.total) })),
+      by_org: (data.by_org ?? []).map((r: Record<string, unknown>) => ({ org_name: text(r.org_name) ?? "", total: count(r.people) })),
+      by_category: (data.by_category ?? []).map((r: Record<string, unknown>) => ({ category: text(r.category) ?? "", total: count(r.people) })),
+      by_request: (data.by_request ?? []).map((r: Record<string, unknown>) => ({ request: text(r.request) ?? "", total: count(r.people) })),
       sample: (data.sample ?? []).slice(0, 25).map((r: Record<string, unknown>) => ({
         item_id: text(r.item_id) ?? "", org_name: text(r.org_name), state: text(r.state), district: text(r.district), band: text(r.band),
         calls_made: count(r.calls_made), completion: typeof r.completion === "number" ? r.completion : null,

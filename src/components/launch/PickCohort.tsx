@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronDown, Loader2 } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Loader2 } from "lucide-react";
 import { Panel } from "@/components/Panel";
 import { MetricCard } from "@/components/metrics/MetricCard";
 import { Button } from "@/components/ui/button";
@@ -69,6 +69,32 @@ export function PickCohort({ state, onChange, locked, onUse }: {
         </div>
         <div className="mt-4 flex items-center gap-2"><Switch id="cohort-needs-only" checked={state.needs_only ?? false} onCheckedChange={value => set("needs_only", value)} /><Label htmlFor="cohort-needs-only">Only people with a recorded need</Label></div>
         {parsed.error && <p role="alert" className="mt-3 text-sm text-destructive">{parsed.error}</p>}
+        {/* The decision belongs beside the filters that drive it. It used to sit under a 25-row
+            sample table, where nobody scrolls to find it. Asked for by Aryan on 28 Dec 2026. */}
+        <div className="mt-5 flex flex-wrap items-center justify-end gap-x-5 gap-y-3">
+          <p className="text-right text-sm leading-tight text-muted-foreground">
+            {preview.isError
+              ? <span className="text-destructive">Preview unavailable</span>
+              : (waiting || !preview.data)
+                ? <span className="inline-flex items-center gap-2"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Counting people…</span>
+                : <>
+                    <span key={preview.data.total} className="block font-medium text-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-300">{fmt(preview.data.total)} people matched</span>
+                    <span className="block text-xs">{fmt(preview.data.never_called)} never called</span>
+                  </>}
+          </p>
+          {locked
+            ? <p role="status" className="inline-flex items-center gap-2 rounded-md bg-brand-soft px-4 py-2 text-sm font-medium motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-300"><Check className="h-4 w-4" /> Cohort selected</p>
+            : <Button
+                className="group gap-2 bg-brand text-brand-foreground shadow transition-all duration-300 ease-out hover:bg-brand/90 hover:-translate-y-px hover:shadow-[0_6px_18px_oklch(0.53_0.24_292_/_30%)] disabled:translate-y-0 disabled:shadow-none motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:hover:shadow-[0_6px_18px_oklch(0.7_0.18_292_/_30%)]"
+                disabled={!ready || !preview.data?.total}
+                onClick={() => {
+                  if (!ready || !parsed.filter || !preview.data) return;
+                  onUse({ filter: parsed.filter, total: preview.data.total });
+                }}>
+                Use this cohort
+                <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0" />
+              </Button>}
+        </div>
         <div className="mt-6 border-t border-border pt-4" aria-live="polite" aria-busy={waiting}>
           {preview.isPending && !parsed.error && <p role="status" className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Counting people…</p>}
           {preview.isError && <div role="alert" className="space-y-2 text-sm text-destructive"><p>Cohort preview could not be loaded.</p><Button variant="outline" onClick={() => preview.refetch()}>Retry</Button></div>}
@@ -88,10 +114,6 @@ export function PickCohort({ state, onChange, locked, onUse }: {
               </TableRow>)}{preview.data.sample.length === 0 && <TableRow><TableCell colSpan={9} className="text-muted-foreground">No people match these filters.</TableCell></TableRow>}</TableBody>
             </Table></div>
           </>}
-          <Button className="mt-4 gap-2" disabled={!ready || !preview.data?.total || !!locked} onClick={() => {
-            if (!ready || !parsed.filter || !preview.data) return;
-            onUse({ filter: parsed.filter, total: preview.data.total });
-          }}><Check className="h-4 w-4" />{locked ? "Cohort selected" : "Use this cohort"}</Button>
         </div>
       </>}
     </Panel>

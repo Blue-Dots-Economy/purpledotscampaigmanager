@@ -9,7 +9,11 @@ export const Route = createFileRoute("/api/auth/start")({
     handlers: {
       GET: async ({ request }) => {
         const kc = await import("@/lib/keycloak.server");
-        if (!kc.keycloakConfigured()) return to("/login?error=unavailable");
+        if (!kc.keycloakConfigured()) {
+          // Names only, never values. Without this the only symptom is a generic page.
+          console.error("[auth] Keycloak is not configured", { missing: kc.missingKeycloakKeys() });
+          return to("/login?error=unavailable");
+        }
         try {
           const { useSession } = await import("@tanstack/react-start/server");
           const session = await useSession<Partial<import("@/lib/keycloak.server").Handshake>>(

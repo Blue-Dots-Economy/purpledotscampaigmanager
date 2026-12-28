@@ -75,3 +75,32 @@ describe("handshakeSessionConfig", () => {
     expect(() => handshakeSessionConfig("short", "https://app.example/")).toThrow();
   });
 });
+import { describe, expect, it } from "bun:test";
+import { keycloakConfigured, missingKeycloakKeys } from "./keycloak.server";
+
+const full = {
+  KEYCLOAK_URL: "https://auth-purpledots.depwd.gov.in/auth",
+  KEYCLOAK_REALM: "bluedots",
+  KEYCLOAK_CLIENT_ID: "campaign-manager",
+  KEYCLOAK_CLIENT_SECRET: "x",
+};
+
+describe("missingKeycloakKeys", () => {
+  it("is empty when every variable is set", () => {
+    expect(missingKeycloakKeys(full)).toEqual([]);
+    expect(keycloakConfigured(full)).toBe(true);
+  });
+
+  // The regression that took sign-in down: one blank secret, generic error page.
+  it("names a variable that is present but blank", () => {
+    const env = { ...full, KEYCLOAK_CLIENT_SECRET: "   " };
+    expect(missingKeycloakKeys(env)).toEqual(["KEYCLOAK_CLIENT_SECRET"]);
+    expect(keycloakConfigured(env)).toBe(false);
+  });
+
+  it("names every missing variable", () => {
+    expect(missingKeycloakKeys({})).toEqual([
+      "KEYCLOAK_URL", "KEYCLOAK_REALM", "KEYCLOAK_CLIENT_ID", "KEYCLOAK_CLIENT_SECRET",
+    ]);
+  });
+});

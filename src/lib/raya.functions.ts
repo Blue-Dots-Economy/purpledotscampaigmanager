@@ -2,7 +2,7 @@
 // inside .handler() and never sent to the browser.
 
 import { createServerFn } from "@tanstack/react-start";
-import { delay, rayaFetch, RayaApiError, fetchAllRayaAgents, rayaApiKey } from "./raya-api";
+import { delay, rayaFetch, RayaApiError, fetchAllRayaAgents, rayaApiKey, rayaBaseUrl, RAYA_KEY_NAMES } from "./raya-api";
 
 export interface RayaContact {
   contact_name: string;
@@ -141,10 +141,20 @@ export const rayaStartBatch = createServerFn({ method: "POST" })
 // ---------- listAgents ----------
 export const rayaListAgents = createServerFn({ method: "GET" })
   .inputValidator((data: { page?: number; pageSize?: number }) => data)
-  .handler(async ({ data }) => fetchAllRayaAgents(
-    (path) => rayaFetch(path, { method: "GET" }, { maxAttempts: 1 }),
-    data.pageSize,
-  ));
+  .handler(async ({ data }) => {
+    const agents = await fetchAllRayaAgents(
+      (path) => rayaFetch(path, { method: "GET" }, { maxAttempts: 1 }),
+      data.pageSize,
+    );
+    // An empty list is a clean 200 from the wrong host, so say which host answered and which
+    // variable supplied the key. Names and counts only — never the key itself.
+    console.info("[raya-diag] agents listed", {
+      host: rayaBaseUrl(),
+      keyVar: RAYA_KEY_NAMES.find((n) => process.env[n]?.trim()) ?? "none",
+      count: agents.length,
+    });
+    return agents;
+  });
 
 // ---------- validateContacts (no Raya call — pure validation) ----------
 export const validateContacts = createServerFn({ method: "POST" })

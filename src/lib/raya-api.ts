@@ -1,15 +1,22 @@
 /**
- * Raya host. The Purple bots moved to a second Raya account on 2026-09-22 and the old account
- * (v1) kept only one retired agent, which is why the launch wizard lists none. Set RAYA_BASE_URL
- * to the account that holds the live bots; the default is the historical value, so an unset
- * environment behaves exactly as before.
+ * Raya host. Raya runs TWO deployments with SEPARATE agent stores, and a key valid on one
+ * authenticates on the other as an account with nothing in it — so a wrong host fails as a
+ * clean 200 with `total: 0`, never as a 401. That is why "no agents found" is not a key problem.
+ *
+ *   https://api.getraya.app/api   the EkStep / ALIMCO account — the live Purple bots
+ *   https://v1.getraya.app/api    the older account, out of scope since 2026-10-05
+ *
+ * Verified 2026-12-28: both hosts answer 401 on /agent without a key; api.getraya.app/v1 is 404,
+ * so the path really is /api. Set RAYA_BASE_URL per environment.
  */
-const BASE_URL = (process.env.RAYA_BASE_URL?.trim().replace(/\/+$/, "") || "https://v1.getraya.app/api");
+export const RAYA_DEFAULT_BASE_URL = "https://api.getraya.app/api";
+const BASE_URL = (process.env.RAYA_BASE_URL?.trim().replace(/\/+$/, "") || RAYA_DEFAULT_BASE_URL);
+export const rayaBaseUrl = () => BASE_URL;
 
 /**
- * The Raya API key, newest name first. The account that owns the live Purple bots is selected by
- * the key alone — the host is the same for every account — so moving accounts means changing this
- * value, not the URL. RAYA_API_KEY_ALIMCO wins when both are set.
+ * The Raya API key, newest name first. RAYA_API_KEY_ALIMCO wins when both are set.
+ * The key alone does NOT select the account: it has to match the host above. A key from the
+ * ALIMCO account pointed at v1.getraya.app returns an empty agent list, not an error.
  */
 export const RAYA_KEY_NAMES = ["RAYA_API_KEY_ALIMCO", "RAYA_API_KEY"] as const;
 

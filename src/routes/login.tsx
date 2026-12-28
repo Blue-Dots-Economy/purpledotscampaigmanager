@@ -19,7 +19,7 @@ const OTP_ERRORS = ["expired", "signin_failed", "no_account", "unavailable"] as 
 function otpErrorText(e: OtpError): string {
   if (e.code === "expired") return "That sign-in took too long. Please try again.";
   if (e.code === "signin_failed") return "Sign-in could not be completed. Please try again, or use your email and password.";
-  if (e.code === "unavailable") return "OTP sign-in is not configured yet.";
+  if (e.code === "unavailable") return "Single sign-on is not configured on this deployment: one or more KEYCLOAK_* variables are blank. The server log names which one.";
   return `Signed in as ${e.email || "that address"}, but that address has no access to Purple Dots yet. Ask an administrator to add it.`;
 }
 
