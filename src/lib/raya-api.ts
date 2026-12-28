@@ -6,6 +6,21 @@
  */
 const BASE_URL = (process.env.RAYA_BASE_URL?.trim().replace(/\/+$/, "") || "https://v1.getraya.app/api");
 
+/**
+ * The Raya API key, newest name first. The account that owns the live Purple bots is selected by
+ * the key alone — the host is the same for every account — so moving accounts means changing this
+ * value, not the URL. RAYA_API_KEY_ALIMCO wins when both are set.
+ */
+export const RAYA_KEY_NAMES = ["RAYA_API_KEY_ALIMCO", "RAYA_API_KEY"] as const;
+
+export function rayaApiKey(env: Record<string, string | undefined> = process.env): string | undefined {
+  for (const name of RAYA_KEY_NAMES) {
+    const value = env[name]?.trim();
+    if (value) return value;
+  }
+  return undefined;
+}
+
 export class RayaApiError extends Error {
   status: number;
   body: unknown;
@@ -77,7 +92,7 @@ function parseBody(text: string): unknown {
 }
 
 function errorMessage(status: number, parsed: unknown): string {
-  if (status === 401) return "Raya rejected the API key (401). Check RAYA_API_KEY.";
+  if (status === 401) return `Raya rejected the API key (401). Check ${RAYA_KEY_NAMES.join(" or ")}.`;
   if (status === 429) return "Raya rate limit hit (429). Retried several times but Raya is still throttling requests.";
   if (parsed && typeof parsed === "object") {
     const p = parsed as Record<string, any>;
@@ -102,9 +117,9 @@ export async function rayaFetch(
   init: RequestInit & { json?: unknown } = {},
   options: { maxAttempts?: number; baseDelayMs?: number } = {},
 ): Promise<unknown> {
-  const apiKey = process.env.RAYA_API_KEY;
+  const apiKey = rayaApiKey();
   if (!apiKey) {
-    throw new Error("RAYA_API_KEY is not set. Add it in Project Settings → Secrets, then try again.");
+    throw new Error(`Set ${RAYA_KEY_NAMES[0]} in Project Settings → Secrets, then try again.`);
   }
 
   const headers: Record<string, string> = {

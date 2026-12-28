@@ -94,13 +94,13 @@ function GeneralSettings() {
         ) : keyConfigured ? (
           <div className="flex items-center gap-2 rounded-md bg-brand-soft text-brand px-3 py-2 text-sm">
             <CheckCircle2 className="h-4 w-4" />
-            <span><strong>RAYA_API_KEY</strong> is set.</span>
+            <span>The <strong>Raya API key</strong> is set.</span>
           </div>
         ) : (
           <div className="flex items-start gap-2 rounded-md bg-destructive/10 text-destructive px-3 py-2 text-sm">
             <AlertCircle className="h-4 w-4 mt-0.5" />
             <div>
-              <p><strong>RAYA_API_KEY</strong> is not set.</p>
+              <p>The <strong>Raya API key</strong> is not set.</p>
               <p className="text-xs mt-1 text-destructive/80">
                 Add it in Project Settings → Secrets, then reload this page.
               </p>

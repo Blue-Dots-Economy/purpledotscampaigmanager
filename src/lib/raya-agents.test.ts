@@ -1,6 +1,6 @@
 import { deepStrictEqual, strictEqual, rejects } from "node:assert";
 import { test } from "node:test";
-import { fetchAllRayaAgents } from "./raya-api";
+import { fetchAllRayaAgents, rayaApiKey } from "./raya-api";
 import { registerLaunchAgent } from "./launched-batches.functions";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -68,4 +68,11 @@ test("Registration failure is logged and never rejects the launch", async () => 
     await registerLaunchAgent(throwingClient, { program: "seekers", agentId: "agent-new" });
     strictEqual(logged, 2);
   } finally { console.error = original; }
+});
+test("the Raya key prefers the ALIMCO name, then the older one", () => {
+  strictEqual(rayaApiKey({ RAYA_API_KEY_ALIMCO: "new", RAYA_API_KEY: "old" }), "new");
+  strictEqual(rayaApiKey({ RAYA_API_KEY: "old" }), "old");
+  // A variable left blank or whitespace-only on Vercel must not shadow a real key.
+  strictEqual(rayaApiKey({ RAYA_API_KEY_ALIMCO: "   ", RAYA_API_KEY: "old" }), "old");
+  strictEqual(rayaApiKey({}), undefined);
 });

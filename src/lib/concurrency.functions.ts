@@ -2,7 +2,7 @@
 // Raya gives ONE pool (default 20) shared by every agent / program.
 
 import { createServerFn } from "@tanstack/react-start";
-import { delay, rayaFetch } from "./raya-api";
+import { delay, rayaFetch, rayaApiKey } from "./raya-api";
 
 export const CONCURRENCY_CAP_DEFAULT = 20;
 
@@ -62,8 +62,8 @@ export const getConcurrencyUsage = createServerFn({ method: "GET" })
       ? (data!.cap as number)
       : CONCURRENCY_CAP_DEFAULT;
 
-    if (!process.env.RAYA_API_KEY) {
-      return { cap, used: 0, available: cap, batches: [] as ActiveBatch[], error: "RAYA_API_KEY not set" };
+    if (!rayaApiKey()) {
+      return { cap, used: 0, available: cap, batches: [] as ActiveBatch[], error: "Raya API key not set" };
     }
 
     const c = await sb();

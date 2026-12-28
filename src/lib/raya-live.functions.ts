@@ -2,7 +2,7 @@
 
 import { createServerFn } from "@tanstack/react-start";
 import { sbFor } from "./db.server";
-import { delay, rayaFetch } from "./raya-api";
+import { delay, rayaFetch, rayaApiKey } from "./raya-api";
 import type { ProgramId } from "@/programs/registry";
 
 // Per-request client: sbFor() picks the database for the current actor.
@@ -109,8 +109,8 @@ export const listProgramLiveBatches = createServerFn({ method: "GET" })
     return d;
   })
   .handler(async ({ data }) => {
-    if (!process.env.RAYA_API_KEY) {
-      return { ok: false as const, batches: [] as LiveBatch[], error: "RAYA_API_KEY not set" };
+    if (!rayaApiKey()) {
+      return { ok: false as const, batches: [] as LiveBatch[], error: "Raya API key not set" };
     }
     const c = sb();
     const { data: agents, error } = await c
@@ -196,8 +196,8 @@ export const getBatchLiveDetail = createServerFn({ method: "GET" })
     return d;
   })
   .handler(async ({ data }) => {
-    if (!process.env.RAYA_API_KEY) {
-      throw new Error("RAYA_API_KEY not set");
+    if (!rayaApiKey()) {
+      throw new Error("Raya API key not set");
     }
 
     // Pull contacts (paginate up to ~5 pages of 200 = 1000 contacts max for live view).

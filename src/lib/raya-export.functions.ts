@@ -4,7 +4,7 @@
 
 import { createServerFn } from "@tanstack/react-start";
 import { sbFor } from "./db.server";
-import { delay, rayaFetch } from "./raya-api";
+import { delay, rayaFetch, rayaApiKey } from "./raya-api";
 import {
   appendStagingRows,
   deleteSheetTab,
@@ -695,7 +695,7 @@ export const exportBatchToStaging = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }) => {
-    if (!process.env.RAYA_API_KEY) throw new Error("RAYA_API_KEY not set");
+    if (!rayaApiKey()) throw new Error("Raya API key not set");
 
     const c = sb();
     const { data: target, error: te } = await c

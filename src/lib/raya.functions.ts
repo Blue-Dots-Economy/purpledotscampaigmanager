@@ -1,8 +1,8 @@
-// Server-side Raya Voice AI client. RAYA_API_KEY is read from process.env
+// Server-side Raya Voice AI client. The Raya API key is read from process.env
 // inside .handler() and never sent to the browser.
 
 import { createServerFn } from "@tanstack/react-start";
-import { delay, rayaFetch, RayaApiError, fetchAllRayaAgents } from "./raya-api";
+import { delay, rayaFetch, RayaApiError, fetchAllRayaAgents, rayaApiKey } from "./raya-api";
 
 export interface RayaContact {
   contact_name: string;
@@ -316,5 +316,5 @@ export const rayaInitiateCall = createServerFn({ method: "POST" })
 
 // ---------- key status (does not expose the key) ----------
 export const rayaKeyStatus = createServerFn({ method: "GET" }).handler(async () => {
-  return { configured: Boolean(process.env.RAYA_API_KEY) };
+  return { configured: Boolean(rayaApiKey()) };
 });
