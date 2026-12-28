@@ -3,12 +3,10 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Check, ChevronDown, Loader2 } from "lucide-react";
 import { Panel } from "@/components/Panel";
-import { MetricCard } from "@/components/metrics/MetricCard";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -82,16 +80,14 @@ export function PickCohort({ state, onChange, locked, onUse }: {
                       <Odometer value={preview.data.total} />
                       <span className="text-base font-normal">people matched</span>
                     </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       {fmt(preview.data.never_called)} never called · {fmt(preview.data.called_before)} called before
+                      {" · "}{fmt(preview.data.located_total)} with a known location ({preview.data.total ? Math.round((preview.data.located_total / preview.data.total) * 100) : 0}%)
+                      {" · "}{fmt(preview.data.with_needs)} with a recorded need
                     </p>
                   </>}
           </div>
           <div className="ml-auto flex flex-wrap items-center gap-4">
-            <span className="flex items-center gap-2">
-              <Switch id="cohort-needs-only" checked={state.needs_only ?? false} onCheckedChange={value => set("needs_only", value)} />
-              <Label htmlFor="cohort-needs-only" className="text-sm text-muted-foreground">Recorded need only</Label>
-            </span>
             {locked && <span role="status" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"><Check className="h-4 w-4" /> Selected</span>}
             <Button
                   className="group relative gap-2.5 bg-brand text-brand-foreground transition-[box-shadow,transform] duration-300 ease-out hover:bg-brand hover:shadow-[0_0_0_4px_oklch(0.53_0.24_292_/_20%)] active:scale-[0.978] disabled:shadow-none motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:shadow-[0_0_0_4px_oklch(0.7_0.18_292_/_20%)]"
@@ -115,12 +111,6 @@ export function PickCohort({ state, onChange, locked, onUse }: {
           {preview.isPending && !parsed.error && <p role="status" className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Counting people…</p>}
           {preview.isError && <div role="alert" className="space-y-2 text-sm text-destructive"><p>Cohort preview could not be loaded.</p><Button variant="outline" onClick={() => preview.refetch()}>Retry</Button></div>}
           {preview.data && <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <MetricCard label="People matched" value={preview.data.total} sub={`${fmt(preview.data.with_needs)} have a recorded need`} />
-              <MetricCard label="Never called" value={preview.data.never_called} sub="no call history" />
-              <MetricCard label="Called before" value={preview.data.called_before} sub="would be re-contacted" />
-              <MetricCard label="Known location" value={preview.data.located_total} sub={`${preview.data.total ? Math.round((preview.data.located_total / preview.data.total) * 100) : 0}% of the cohort`} />
-            </div>
             {/* Most people never need the rows; they want the count and the button. Closed by
                 default, and the trigger still carries the numbers. Asked for by Aryan, 28 Dec 2026. */}
             <Collapsible className="mt-5">
