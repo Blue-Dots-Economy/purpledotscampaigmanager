@@ -55,7 +55,7 @@ export function PickCohort({ state, onChange, locked, onUse }: {
       {options.isPending && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading filters…</p>}
       {options.isError && <div role="alert" className="space-y-2 text-sm text-destructive"><p>Cohort filters could not be loaded.</p><Button variant="outline" onClick={() => options.refetch()}>Retry</Button></div>}
       {options.data && <>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {selectors.map(([key, label]) => key === "districts"
             ? (() => {
               const districts = districtsForStates(allDistricts, selectedStates);
@@ -67,33 +67,49 @@ export function PickCohort({ state, onChange, locked, onUse }: {
               ? onChange({ ...state, states: values, districts: districtsAfterStateChange(allDistricts, selectedStates, values, state.districts ?? []) })
               : set(key, values)} />)}
         </div>
-        <div className="mt-4 flex items-center gap-2"><Switch id="cohort-needs-only" checked={state.needs_only ?? false} onCheckedChange={value => set("needs_only", value)} /><Label htmlFor="cohort-needs-only">Only people with a recorded need</Label></div>
         {parsed.error && <p role="alert" className="mt-3 text-sm text-destructive">{parsed.error}</p>}
-        {/* The decision belongs beside the filters that drive it. It used to sit under a 25-row
-            sample table, where nobody scrolls to find it. Asked for by Aryan on 28 Dec 2026. */}
-        <div className="mt-5 flex flex-wrap items-center justify-end gap-x-5 gap-y-3">
-          <p className="text-right text-sm leading-tight text-muted-foreground">
+        {/* The result band. The count is the thing being decided on, so it leads; the toggle anchors
+            the left of the row so the button is not adrift in empty space. Aryan picked this on 28 Dec. */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-brand-soft px-4 py-3">
+          <div className="min-w-0">
             {preview.isError
-              ? <span className="text-destructive">Preview unavailable</span>
+              ? <p className="text-sm text-destructive">Cohort preview could not be loaded.</p>
               : (waiting || !preview.data)
-                ? <span className="inline-flex items-center gap-2"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Counting people…</span>
+                ? <p className="inline-flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Counting people…</p>
                 : <>
-                    <span key={preview.data.total} className="block font-medium text-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-300">{fmt(preview.data.total)} people matched</span>
-                    <span className="block text-xs">{fmt(preview.data.never_called)} never called</span>
+                    <p className="flex items-baseline gap-1.5 text-2xl font-medium leading-tight">
+                      <Odometer value={preview.data.total} />
+                      <span className="text-base font-normal">people matched</span>
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {fmt(preview.data.never_called)} never called · {fmt(preview.data.called_before)} called before
+                    </p>
                   </>}
-          </p>
-          {locked
-            ? <p role="status" className="inline-flex items-center gap-2 rounded-md bg-brand-soft px-4 py-2 text-sm font-medium motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-300"><Check className="h-4 w-4" /> Cohort selected</p>
-            : <Button
-                className="group gap-2 bg-brand text-brand-foreground shadow transition-all duration-300 ease-out hover:bg-brand/90 hover:-translate-y-px hover:shadow-[0_6px_18px_oklch(0.53_0.24_292_/_30%)] disabled:translate-y-0 disabled:shadow-none motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:hover:shadow-[0_6px_18px_oklch(0.7_0.18_292_/_30%)]"
-                disabled={!ready || !preview.data?.total}
-                onClick={() => {
-                  if (!ready || !parsed.filter || !preview.data) return;
-                  onUse({ filter: parsed.filter, total: preview.data.total });
-                }}>
-                Use this cohort
-                <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-out group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0" />
-              </Button>}
+          </div>
+          <div className="ml-auto flex flex-wrap items-center gap-4">
+            <span className="flex items-center gap-2">
+              <Switch id="cohort-needs-only" checked={state.needs_only ?? false} onCheckedChange={value => set("needs_only", value)} />
+              <Label htmlFor="cohort-needs-only" className="text-sm text-muted-foreground">Recorded need only</Label>
+            </span>
+            {locked
+              ? <p role="status" className="inline-flex items-center gap-2 rounded-md border border-brand/40 px-4 py-2 text-sm font-medium motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-300"><Check className="h-4 w-4" /> Cohort selected</p>
+              : <Button
+                  className="group relative gap-2.5 bg-brand text-brand-foreground transition-[box-shadow,transform] duration-300 ease-out hover:bg-brand hover:shadow-[0_0_0_4px_oklch(0.53_0.24_292_/_20%)] active:scale-[0.978] disabled:shadow-none motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:shadow-[0_0_0_4px_oklch(0.7_0.18_292_/_20%)]"
+                  disabled={!ready || !preview.data?.total}
+                  onClick={() => {
+                    if (!ready || !parsed.filter || !preview.data) return;
+                    onUse({ filter: parsed.filter, total: preview.data.total });
+                  }}>
+                  Use this cohort
+                  {/* One arrow leaves to the right while its twin arrives from the left. */}
+                  <span className="relative h-4 w-4 overflow-hidden" aria-hidden="true">
+                    <ArrowRight className="absolute inset-0 h-4 w-4 transition-transform duration-[450ms] ease-out group-hover:translate-x-[140%] motion-reduce:transition-none motion-reduce:group-hover:translate-x-0" />
+                    <ArrowRight className="absolute inset-0 h-4 w-4 -translate-x-[140%] transition-transform duration-[450ms] ease-out group-hover:translate-x-0 motion-reduce:hidden" />
+                  </span>
+                  {/* Fires once each time a new count lands: "this is ready now", not decoration. */}
+                  {ready && !!preview.data?.total && <span key={preview.data.total} aria-hidden="true" className="pd-ring pointer-events-none absolute inset-0 rounded-md border-2 border-brand" />}
+                </Button>}
+          </div>
         </div>
         <div className="mt-6 border-t border-border pt-4" aria-live="polite" aria-busy={waiting}>
           {preview.isPending && !parsed.error && <p role="status" className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Counting people…</p>}
@@ -117,6 +133,32 @@ export function PickCohort({ state, onChange, locked, onUse }: {
         </div>
       </>}
     </Panel>
+  );
+}
+
+const DIGITS = ["0","1","2","3","4","5","6","7","8","9"];
+
+/**
+ * Each digit is a 10-high strip translated to the one it should show, so a changed count rolls
+ * instead of repainting. Transform only — nothing here triggers layout. The strip is hidden from
+ * screen readers, which get the plain number alongside it.
+ */
+function Odometer({ value }: { value: number }) {
+  const chars = value.toLocaleString("en-IN").split("");
+  return (
+    <span className="inline-flex tabular-nums">
+      <span className="sr-only">{value.toLocaleString("en-IN")}</span>
+      <span aria-hidden="true" className="inline-flex">
+        {chars.map((ch, i) => DIGITS.includes(ch)
+          ? <span key={i} className="inline-block h-[1.15em] overflow-hidden leading-[1.15em]">
+              <span className="block transition-transform duration-500 ease-out motion-reduce:transition-none"
+                style={{ transform: `translateY(-${DIGITS.indexOf(ch) * 1.15}em)` }}>
+                {DIGITS.map(d => <span key={d} className="block h-[1.15em] leading-[1.15em]">{d}</span>)}
+              </span>
+            </span>
+          : <span key={i} className="inline-block">{ch}</span>)}
+      </span>
+    </span>
   );
 }
 
