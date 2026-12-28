@@ -600,12 +600,6 @@ function LaunchWizard() {
 
       {step === 4 && (
         <Panel title="Step 5 · Concurrency & retries" description="How aggressively Raya should dial">
-          <div className="mb-4 max-w-2xl rounded-md border border-amber-500/30 bg-amber-500/15 px-3 py-2 text-sm text-amber-800 dark:text-amber-300 flex items-start gap-2">
-            <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
-            <div>
-              Raya rate limit: <strong>1 call per 20 seconds</strong> by default. Keep concurrency low or launches will be throttled (HTTP 429).
-            </div>
-          </div>
           <div className={cn(
             "mb-4 max-w-2xl rounded-md border px-3 py-2 text-sm flex items-start gap-2",
             available === 0
