@@ -17,6 +17,7 @@ import {
 } from "@/programs/useProgramAggregates";
 import { fetchActiveSource } from "@/lib/snapshot.functions";
 import { ConcurrencyChip } from "@/components/ConcurrencyChip";
+import { freshness, type SyncSource } from "@/lib/sync-freshness";
 
 export function TopBar() {
   const { config } = useProgram();
@@ -50,8 +51,15 @@ export function TopBar() {
     activeSource &&
     `source=${activeSource.source} hasUrl=${activeSource.hasUrl} hasKey=${activeSource.hasKey} cutover=${activeSource.cutover} actor=${activeSource.actor ?? "null"} pilot=${activeSource.pilotMatch}`;
 
+  // Which writer feeds this program. Taken from the payload rather than the separate
+  // active-source query so the timestamp and the rule for reading it always agree —
+  // that query can still be in flight on first paint.
+  const syncSource: SyncSource = query.data?.syncSource ?? (sourceIsPurple ? "pipeline" : "sheet");
   // On-load freshness: kick off a silent background sync if the snapshot is stale.
-  const autoSync = useAutoFreshness(config.id, lastSynced);
+  // Never on the pipeline source: performSync returns "Sync is disabled" there, so
+  // the call was a guaranteed-failing server round trip on EVERY page load, fired
+  // forever because the timestamp it tested could never be updated.
+  const autoSync = useAutoFreshness(config.id, lastSynced, syncSource !== "pipeline");
   const qc = useQueryClient();
   const [isRefetching, setIsRefetching] = useState(false);
   const isSyncing = sync.isPending || autoSync.isPending || isRefetching;
@@ -99,19 +107,14 @@ export function TopBar() {
     }
   };
 
-  const ago = lastSynced ? timeAgo(lastSynced) : "never";
-  const ageMs = lastSynced ? Date.now() - new Date(lastSynced).getTime() : null;
-  const stale = ageMs !== null && ageMs > 60 * 60_000; // > 1 hour
-  // Problem state: a recorded sync error, or no sync in 48h — regardless of status 'ok'.
-  const syncLastError = query.data?.syncLastError?.trim() || "";
-  const syncTooOld = ageMs !== null && ageMs > 48 * 60 * 60_000;
-  const syncProblem = Boolean(syncLastError) || syncTooOld;
-  const syncProblemReason = [
-    syncLastError && `Last sync error: ${syncLastError}`,
-    syncTooOld && `Last successful sync was ${ago} (over 48 hours).`,
-  ]
-    .filter(Boolean)
-    .join("\n");
+  // Thresholds and wording live in src/lib/sync-freshness.ts so they can be tested.
+  // The server already nulls syncLastError on the pipeline source.
+  const fresh = freshness({
+    lastSyncedAt: lastSynced,
+    syncSource,
+    lastError: query.data?.syncLastError,
+  });
+  const ago = fresh.ageMs !== null && lastSynced ? timeAgo(lastSynced) : "never";
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 px-6 py-5 border-b bg-background">
@@ -135,15 +138,15 @@ export function TopBar() {
               className={`text-xs ${
                 isSyncing
                   ? "text-muted-foreground"
-                  : syncProblem
+                  : fresh.level === "problem"
                     ? "text-destructive font-medium"
-                    : stale
-                    ? "text-amber-600 dark:text-amber-400"
-                    : "text-muted-foreground"
+                    : fresh.level === "stale"
+                      ? "text-amber-600 dark:text-amber-400"
+                      : "text-muted-foreground"
               }`}
-              title={syncProblem ? syncProblemReason : (lastSynced ?? "Never synced")}
+              title={fresh.reason}
             >
-              {isSyncing ? "Updating…" : syncProblem ? `Sync problem · ${ago}` : `Updated ${ago}`}
+              {isSyncing ? "Updating…" : fresh.label}
             </span>
             <Button
               variant="outline"

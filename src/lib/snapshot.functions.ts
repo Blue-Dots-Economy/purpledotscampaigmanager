@@ -19,6 +19,41 @@ async function sb() {
   return sbFor();
 }
 
+/** True when campaign records arrive from the upstream pipeline rather than the Sheets sync. */
+async function usesPipelineSource(): Promise<boolean> {
+  const { activeSource } = await import("@/lib/db.server");
+  return activeSource() === "purple";
+}
+
+/**
+ * When the pipeline last delivered rows the dashboard can SEE.
+ *
+ * On the pipeline source nothing writes program_sync_state: performSync returns
+ * "Sync is disabled" before touching it and Refresh refetches caches instead. Its
+ * last_synced_at therefore froze on 6 Oct 2026 at the sheet cutover, and the TopBar
+ * chip -- which calls anything over 48h a sync problem -- had been reading red for
+ * 83 days while the pipeline delivered on time twice a day. No button could clear
+ * it, because no button wrote it. This reads the pipeline's own arrival time so the
+ * chip tracks a writer that is actually still running.
+ *
+ * get_pipeline_freshness() reads max(synced_at) off call_rows, the materialized view
+ * the dashboard queries -- not the base table. See the function's comment for why.
+ */
+async function readPipelineFreshness(): Promise<string | null> {
+  try {
+    const client = await sb();
+    const { data, error } = await client.rpc("get_pipeline_freshness");
+    if (error) {
+      console.error(`[freshness] get_pipeline_freshness failed: ${error.code ?? "?"} ${error.message}`);
+      return null;
+    }
+    return typeof data === "string" && data ? data : null;
+  } catch (e) {
+    console.error(`[freshness] get_pipeline_freshness threw: ${e instanceof Error ? e.message : String(e)}`);
+    return null;
+  }
+}
+
 function asYesNoBool(v: string | undefined): boolean {
   if (!v) return false;
   const s = String(v).trim().toLowerCase();
@@ -643,8 +678,15 @@ export interface AggregatePayload {
   queryError?: AggregateQueryError;
   /** Wall-clock duration of the payload RPC (diagnostics only; not displayed yet). */
   queryMs?: number;
-  /** program_sync_state.last_error — non-empty means the sheet sync is broken. */
+  /** program_sync_state.last_error — non-empty means the sheet sync is broken. Always null on the pipeline source. */
   syncLastError?: string | null;
+  /**
+   * Which writer lastSyncedAt came from. "pipeline" = the upstream loader's own
+   * arrival time; "sheet" = program_sync_state, written by the Google Sheets sync.
+   * The UI needs this to pick staleness thresholds: the sheet synced hourly, the
+   * pipeline delivers twice a day, so one set of numbers cannot serve both.
+   */
+  syncSource?: "pipeline" | "sheet";
   hasSnapshot: boolean;
   totalRows: number;
   /** Total rows in the unfiltered snapshot (for distinguishing "no snapshot" vs "filter excludes everything"). */
@@ -814,18 +856,31 @@ export const fetchProgramAggregates = createServerFn({ method: "GET" })
         console.error(`[overview] payload RPC threw: ${message}`);
         return errorPayload({ message, code: null, details: null, hint: null }, queryMs);
       }
+      // Freshness comes from whichever writer is actually running for this source.
+      const pipeline = await usesPipelineSource();
+      const syncSource: "pipeline" | "sheet" = pipeline ? "pipeline" : "sheet";
       // last_error is not in the RPC payload; read it separately (cheap single-row read).
+      // Skipped on the pipeline source: program_sync_state.last_error there is a frozen
+      // relic of the last sheet sync (a missing-credential message from 6 Oct 2026) that
+      // nothing can ever clear, and it alone turned the chip red regardless of the clock.
       let syncLastError: string | null = null;
-      try {
-        const { data: st } = await client
-          .from("program_sync_state")
-          .select("last_error")
-          .eq("program", program)
-          .maybeSingle();
-        syncLastError = ((st as { last_error?: string | null } | null)?.last_error ?? null) || null;
-      } catch {
-        /* non-fatal */
+      if (!pipeline) {
+        try {
+          const { data: st } = await client
+            .from("program_sync_state")
+            .select("last_error")
+            .eq("program", program)
+            .maybeSingle();
+          syncLastError = ((st as { last_error?: string | null } | null)?.last_error ?? null) || null;
+        } catch {
+          /* non-fatal */
+        }
       }
+      // A null pipeline timestamp means the freshness read itself failed. Fall back to
+      // the sync-state value rather than reporting "never" -- a failed lookup is not
+      // evidence that no data arrived, and "never" would raise a false alarm.
+      const pipelineSyncedAt = pipeline ? await readPipelineFreshness() : null;
+      const resolvedSyncedAt = (v: string | null) => (pipeline ? (pipelineSyncedAt ?? v) : v);
       const connectionCount = payload.connectionCount ?? 0;
       const snapshotRowCount = Number(payload.stateRowCount ?? 0);
       const stateMeta = {
@@ -848,8 +903,10 @@ export const fetchProgramAggregates = createServerFn({ method: "GET" })
             undefined,
             connectionCount === 0 ? "no_connections" : "no_snapshot",
           ),
+          lastSyncedAt: resolvedSyncedAt(stateMeta.last_synced_at),
           queryMs,
           syncLastError,
+          syncSource,
           districtScope,
         };
       }
@@ -865,7 +922,7 @@ export const fetchProgramAggregates = createServerFn({ method: "GET" })
         totalRows,
         snapshotRowCount,
         connectionCount,
-        lastSyncedAt: stateMeta.last_synced_at,
+        lastSyncedAt: resolvedSyncedAt(stateMeta.last_synced_at),
         syncStatus: stateMeta.status,
         aggregates,
         metricGroups,
@@ -874,6 +931,7 @@ export const fetchProgramAggregates = createServerFn({ method: "GET" })
         emptyReason: totalRows === 0 ? "no_results" : undefined,
         queryMs,
         syncLastError,
+        syncSource,
         districtScope,
       };
     } catch (e) {

@@ -183,18 +183,28 @@ export function useSyncProgram(programId: ProgramId) {
  * Auto-trigger a background sync when the visible snapshot is older than
  * STALE_AFTER_MS. Non-blocking — the current snapshot stays on screen and the
  * aggregates refetch when the sync finishes.
+ *
+ * `enabled` must be false wherever no sheet sync exists to run. On the pipeline
+ * source performSync returns "Sync is disabled" without doing anything, so this
+ * fired a wasted server round trip on every single page load — and fired forever,
+ * because the timestamp it tested is written by the very sync that no longer runs.
  */
-export function useAutoFreshness(programId: ProgramId, lastSyncedAt: string | null | undefined) {
+export function useAutoFreshness(
+  programId: ProgramId,
+  lastSyncedAt: string | null | undefined,
+  enabled: boolean = true,
+) {
   const sync = useSyncProgram(programId);
   useEffect(() => {
+    if (!enabled) return;
     if (sync.isPending) return;
     const ageMs = lastSyncedAt ? Date.now() - new Date(lastSyncedAt).getTime() : Infinity;
     if (ageMs > STALE_AFTER_MS) {
       sync.mutate({ silent: true });
     }
-    // We intentionally only re-run when the program or the timestamp changes.
+    // We intentionally only re-run when the program, the timestamp or enablement changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [programId, lastSyncedAt]);
+  }, [programId, lastSyncedAt, enabled]);
   return sync;
 }
 
