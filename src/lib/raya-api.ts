@@ -1,15 +1,16 @@
 /**
- * Raya host. Raya runs TWO deployments with SEPARATE agent stores, and a key valid on one
- * authenticates on the other as an account with nothing in it — so a wrong host fails as a
- * clean 200 with `total: 0`, never as a 401. That is why "no agents found" is not a key problem.
+ * Raya host. `https://v1.getraya.app/api` is the base URL Raya documents for the public API;
+ * `https://api.getraya.app/api` also answers but is not the documented one. Tested on 2026-12-28
+ * with RAYA_API_KEY_ALIMCO: BOTH hosts returned 200 with an empty agent list, so an empty list is
+ * NOT a host problem — do not go chasing the URL again.
  *
- *   https://api.getraya.app/api   the EkStep / ALIMCO account — the live Purple bots
- *   https://v1.getraya.app/api    the older account, out of scope since 2026-10-05
- *
- * Verified 2026-12-28: both hosts answer 401 on /agent without a key; api.getraya.app/v1 is 404,
- * so the path really is /api. Set RAYA_BASE_URL per environment.
+ * What an empty list does mean (Raya's own API docs): a key missing the "Read agents"
+ * (agents:read) access level gets a 403, not an empty list, and an invalid or revoked key gets a
+ * 401. A 200 with zero agents therefore means the key is valid and scoped to read agents, but
+ * belongs to a TEAM that has none — i.e. the key was made in the wrong team. Note also that MCP
+ * keys (prefix `raya_mcp_`) only work against the MCP server, never the public API.
  */
-export const RAYA_DEFAULT_BASE_URL = "https://api.getraya.app/api";
+export const RAYA_DEFAULT_BASE_URL = "https://v1.getraya.app/api";
 const BASE_URL = (process.env.RAYA_BASE_URL?.trim().replace(/\/+$/, "") || RAYA_DEFAULT_BASE_URL);
 export const rayaBaseUrl = () => BASE_URL;
 
