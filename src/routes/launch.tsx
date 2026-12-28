@@ -586,7 +586,7 @@ function LaunchWizard() {
               state={cohortState}
               onChange={(state) => { setCohortState(state); setLockedCohort(null); downloadCohort.reset(); }}
               locked={lockedCohort}
-              onUse={setLockedCohort}
+              onUse={(cohort) => { setLockedCohort(cohort); next(); }}
             />
           )}
         </div>
@@ -777,7 +777,9 @@ function LaunchWizard() {
         <Button variant="outline" onClick={back} disabled={step === 0 || launching}>
           <ChevronLeft className="mr-1 h-4 w-4" /> Back
         </Button>
-        {step < STEPS.length - 1 ? (
+        {/* On the cohort step "Use this cohort" both locks the cohort and moves on, so a second
+            forward button is redundant. Every other step, and the CSV path, still needs Next. */}
+        {step === 1 && source === "cohort" ? null : step < STEPS.length - 1 ? (
           <Button onClick={next} disabled={!canNext} className="bg-brand text-brand-foreground hover:bg-brand/90">
             Next <ChevronRight className="ml-1 h-4 w-4" />
           </Button>

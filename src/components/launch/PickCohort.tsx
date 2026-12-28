@@ -92,16 +92,15 @@ export function PickCohort({ state, onChange, locked, onUse }: {
               <Switch id="cohort-needs-only" checked={state.needs_only ?? false} onCheckedChange={value => set("needs_only", value)} />
               <Label htmlFor="cohort-needs-only" className="text-sm text-muted-foreground">Recorded need only</Label>
             </span>
-            {locked
-              ? <p role="status" className="inline-flex items-center gap-2 rounded-md border border-brand/40 px-4 py-2 text-sm font-medium motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-300"><Check className="h-4 w-4" /> Cohort selected</p>
-              : <Button
+            {locked && <span role="status" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"><Check className="h-4 w-4" /> Selected</span>}
+            <Button
                   className="group relative gap-2.5 bg-brand text-brand-foreground transition-[box-shadow,transform] duration-300 ease-out hover:bg-brand hover:shadow-[0_0_0_4px_oklch(0.53_0.24_292_/_20%)] active:scale-[0.978] disabled:shadow-none motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:shadow-[0_0_0_4px_oklch(0.7_0.18_292_/_20%)]"
                   disabled={!ready || !preview.data?.total}
                   onClick={() => {
                     if (!ready || !parsed.filter || !preview.data) return;
                     onUse({ filter: parsed.filter, total: preview.data.total });
                   }}>
-                  Use this cohort
+                  {locked ? "Continue" : "Use this cohort"}
                   {/* One arrow leaves to the right while its twin arrives from the left. */}
                   <span className="relative h-4 w-4 overflow-hidden" aria-hidden="true">
                     <ArrowRight className="absolute inset-0 h-4 w-4 transition-transform duration-[450ms] ease-out group-hover:translate-x-[140%] motion-reduce:transition-none motion-reduce:group-hover:translate-x-0" />
@@ -109,7 +108,7 @@ export function PickCohort({ state, onChange, locked, onUse }: {
                   </span>
                   {/* Fires once each time a new count lands: "this is ready now", not decoration. */}
                   {ready && !!preview.data?.total && <span key={preview.data.total} aria-hidden="true" className="pd-ring pointer-events-none absolute inset-0 rounded-md border-2 border-brand" />}
-                </Button>}
+                </Button>
           </div>
         </div>
         <div className="mt-6 border-t border-border pt-4" aria-live="polite" aria-busy={waiting}>
