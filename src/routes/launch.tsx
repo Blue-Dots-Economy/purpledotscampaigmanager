@@ -59,6 +59,7 @@ import { fetchCohortIds } from "@/lib/cohort.functions";
 import { LAUNCH_PROGRAMS } from "@/lib/launch-program";
 import { getLaunchAgentUsage } from "@/lib/agent-ranking.functions";
 import { sortAgentsByUsage } from "@/lib/agent-ranking";
+import { suggestAgent, detectAgentLanguage } from "@/lib/agent-language";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 export const ENABLE_COHORT_AUDIENCE = true;
@@ -129,6 +130,9 @@ function LaunchWizard() {
   const [agentId, setAgentId] = useState<string>(defaultAgentId);
   const [agentName, setAgentName] = useState<string>("");
   const [agentFilter, setAgentFilter] = useState("");
+  /** The agent step opens collapsed around the suggestion; both flags latch once the user takes over. */
+  const [agentPickedByHand, setAgentPickedByHand] = useState(false);
+  const [agentListOpen, setAgentListOpen] = useState(false);
   const agentListRef = useRef<HTMLDivElement>(null);
 
   const [file, setFile] = useState<File | null>(null);
@@ -254,6 +258,17 @@ function LaunchWizard() {
   });
   const rankedAgents = sortAgentsByUsage(agents, rankingQuery.data?.counts ?? undefined);
   const visibleAgents = rankedAgents.filter(a => a.agent_id === agentId || a.name.toLowerCase().includes(agentFilter.toLowerCase()));
+  // Only a cohort carries states; an uploaded CSV says nothing about language, so it never suggests.
+  const cohortStates = source === "cohort" ? (lockedCohort?.filter.states ?? cohortState.states ?? []) : [];
+  const suggestion = useMemo(() => suggestAgent(agents, cohortStates), [agents, cohortStates]);
+  const chosenAgentLanguage = agentName ? detectAgentLanguage(agentName) : null;
+  const languageMismatch = !!(suggestion.language && chosenAgentLanguage && chosenAgentLanguage !== suggestion.language);
+  useEffect(() => {
+    if (agentPickedByHand || !suggestion.agent) return;
+    if (suggestion.agent.agent_id === agentId) return;
+    setAgentId(suggestion.agent.agent_id);
+    setAgentName(suggestion.agent.name);
+  }, [suggestion, agentPickedByHand, agentId]);
   useEffect(() => {
     agentListRef.current?.querySelector('[data-state="checked"]')?.scrollIntoView({ block: "nearest" });
   }, [agentId, agentFilter, rankingQuery.data, agentsQuery.data, step]);
@@ -471,7 +486,26 @@ function LaunchWizard() {
               <Link to="/settings" className="text-brand underline">Add one in the Agents section</Link>.
             </div>
           )}
-          {agentsQuery.data && (agents.length > 0 || (agentsQuery.data.note && agentId)) && (
+          {agentsQuery.data && suggestion.agent && !agentListOpen && (
+            <div className="w-full min-w-0 space-y-3">
+              <div className="rounded-md border border-border bg-brand-soft px-4 py-3">
+                <p className="text-xs uppercase tracking-wider text-muted-foreground">Chosen for you</p>
+                <p className="mt-1 break-words text-sm font-semibold">{agentName || suggestion.agent.name}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{suggestion.why}</p>
+              </div>
+              <Button variant="outline" onClick={() => setAgentListOpen(true)}>Choose a different agent</Button>
+            </div>
+          )}
+          {agentsQuery.data && agents.length > 0 && !suggestion.agent && (
+            <p className="text-sm text-muted-foreground">{suggestion.why}</p>
+          )}
+          {languageMismatch && (
+            <div role="status" className="flex items-start gap-2 rounded-md border border-border bg-muted px-3 py-2 text-sm text-muted-foreground">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              This cohort reads as {suggestion.language}, but the agent chosen is {chosenAgentLanguage}.
+            </div>
+          )}
+          {agentsQuery.data && (agentListOpen || !suggestion.agent) && (agents.length > 0 || (agentsQuery.data.note && agentId)) && (
             <div className="w-full min-w-0 space-y-2">
               <Label>Raya agent</Label>
               <Input aria-label="Filter agents" placeholder="Filter agents…" value={agentFilter} onChange={e => setAgentFilter(e.target.value)} />
@@ -483,6 +517,7 @@ function LaunchWizard() {
                 className="grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3"
                 value={agentId}
                 onValueChange={(v) => {
+                  setAgentPickedByHand(true);
                   setAgentId(v);
                   setAgentName(agents.find((a) => a.agent_id === v)?.name ?? "");
                 }}
