@@ -17,7 +17,7 @@ import {
 } from "@/programs/useProgramAggregates";
 import { fetchActiveSource } from "@/lib/snapshot.functions";
 import { ConcurrencyChip } from "@/components/ConcurrencyChip";
-import { freshness, type SyncSource } from "@/lib/sync-freshness";
+import { freshness, timeAgo, type SyncSource } from "@/lib/sync-freshness";
 
 export function TopBar() {
   const { config } = useProgram();
@@ -114,7 +114,6 @@ export function TopBar() {
     syncSource,
     lastError: query.data?.syncLastError,
   });
-  const ago = fresh.ageMs !== null && lastSynced ? timeAgo(lastSynced) : "never";
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 px-6 py-5 border-b bg-background">
@@ -154,7 +153,7 @@ export function TopBar() {
               className="gap-1.5"
               onClick={() => (sourceIsPurple ? void refetchFromPipeline() : sync.mutate({ force: true }))}
               disabled={isSyncing}
-              title={`Last synced ${ago}`}
+              title={fresh.reason}
             >
               <RefreshCw className={`h-4 w-4 ${isSyncing ? "animate-spin" : ""}`} />
               {/* Pipeline source refetches — "sync" only describes the sheet path. */}
@@ -186,12 +185,4 @@ export function TopBar() {
       </div>
     </header>
   );
-}
-
-function timeAgo(iso: string): string {
-  const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 60) return `${s}s ago`;
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  return `${Math.floor(s / 86400)}d ago`;
 }
