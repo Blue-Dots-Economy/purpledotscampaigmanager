@@ -69,13 +69,13 @@ test("Registration failure is logged and never rejects the launch", async () => 
     strictEqual(logged, 2);
   } finally { console.error = original; }
 });
-test("the Raya key prefers the ALIMCO name, then the older one", () => {
-  strictEqual(rayaApiKey({ RAYA_API_KEY_ALIMCO: "new", RAYA_API_KEY: "old" }), "new");
-  // ALIMCO_2 is the key made in the right Raya team; it must win over the one made in the wrong one.
-  strictEqual(rayaApiKey({ RAYA_API_KEY_ALIMCO_2: "newest", RAYA_API_KEY_ALIMCO: "new", RAYA_API_KEY: "old" }), "newest");
-  strictEqual(rayaApiKey({ RAYA_API_KEY_ALIMCO_2: "  ", RAYA_API_KEY_ALIMCO: "new" }), "new");
+test("the Raya key prefers RAYA_API_KEY_2, then the older name", () => {
+  strictEqual(rayaApiKey({ RAYA_API_KEY_2: "new", RAYA_API_KEY: "old" }), "new");
   strictEqual(rayaApiKey({ RAYA_API_KEY: "old" }), "old");
   // A variable left blank or whitespace-only on Vercel must not shadow a real key.
-  strictEqual(rayaApiKey({ RAYA_API_KEY_ALIMCO: "   ", RAYA_API_KEY: "old" }), "old");
+  strictEqual(rayaApiKey({ RAYA_API_KEY_2: "   ", RAYA_API_KEY: "old" }), "old");
   strictEqual(rayaApiKey({}), undefined);
+  // The retired ALIMCO names must NOT be read. One of them held a wrong-team key, which answers
+  // 200 with an empty agent list rather than failing, so a stale local .env would look healthy.
+  strictEqual(rayaApiKey({ RAYA_API_KEY_ALIMCO_2: "stale", RAYA_API_KEY_ALIMCO: "stale" }), undefined);
 });

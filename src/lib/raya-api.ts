@@ -15,11 +15,18 @@ const BASE_URL = (process.env.RAYA_BASE_URL?.trim().replace(/\/+$/, "") || RAYA_
 export const rayaBaseUrl = () => BASE_URL;
 
 /**
- * The Raya API key, newest name first. RAYA_API_KEY_ALIMCO wins when both are set.
- * The key alone does NOT select the account: it has to match the host above. A key from the
- * ALIMCO account pointed at v1.getraya.app returns an empty agent list, not an error.
+ * The Raya API key, newest name first: RAYA_API_KEY_2 wins when both are set.
+ *
+ * What the key selects is the TEAM, not the host. Aryan belongs to two Raya teams and the bots
+ * live in the ALIMCO one; a key made in the other team returns a clean 200 with an EMPTY agent
+ * list, never an error, which is what made this expensive to find on 28 Dec 2026. A missing
+ * scope gives 403 and a revoked key gives 401, so an empty list always means the wrong team.
+ *
+ * The earlier RAYA_API_KEY_ALIMCO / _ALIMCO_2 names are deliberately NOT listed. They were
+ * removed from Vercel on 28 Dec and one of them held a wrong-team key; leaving them as
+ * fallbacks would let a stale local .env silently reproduce the empty list.
  */
-export const RAYA_KEY_NAMES = ["RAYA_API_KEY_ALIMCO_2", "RAYA_API_KEY_ALIMCO", "RAYA_API_KEY"] as const;
+export const RAYA_KEY_NAMES = ["RAYA_API_KEY_2", "RAYA_API_KEY"] as const;
 
 export function rayaApiKey(env: Record<string, string | undefined> = process.env): string | undefined {
   for (const name of RAYA_KEY_NAMES) {
