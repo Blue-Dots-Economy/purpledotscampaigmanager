@@ -14,8 +14,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { fetchCohortOptions, fetchCohortPreview } from "@/lib/cohort.functions";
 import { buildCohortFilter, districtsForStates, districtsAfterStateChange, type CohortUiState, type CohortArrayKey, type LockedCohort } from "@/lib/cohort-live";
 
+// State first, then District: a district is only meaningful once its state is known, and the pair
+// stays on one row at every width. Asked for by ALIMCO in the 8 Dec session (01:25:07).
 const selectors = [
-  ["orgs", "Organisation"], ["states", "State"], ["districts", "District"], ["lifecycle", "Profile status"],
+  ["states", "State"], ["districts", "District"], ["orgs", "Organisation"], ["lifecycle", "Profile status"],
 ] as const;
 const fmt = (n: number) => n.toLocaleString("en-IN");
 
