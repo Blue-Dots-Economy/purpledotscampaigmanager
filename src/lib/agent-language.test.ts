@@ -1,14 +1,13 @@
 import { test } from "node:test";
 import { deepStrictEqual, strictEqual } from "node:assert";
-import { detectAgentLanguage, isInboundAgent, isTestAgent, languageForStates, suggestAgent } from "./agent-language";
-
-const AGENTS = [
-  { agent_id: "1", name: "Hindi-Purple-Dots-Outbound-290720261133" },
-  { agent_id: "2", name: "Hindi-Purple-Dots-Inbound-061020261110" },
-  { agent_id: "3", name: "Purple Dots Telugu" },
-  { agent_id: "4", name: "Purple Dots Telugu Inbound" },
-  { agent_id: "5", name: "Purple Dots Assamese" },
-];
+import {
+  CAMPAIGN_AGENT_BY_LANGUAGE,
+  detectAgentLanguage,
+  isInboundAgent,
+  isTestAgent,
+  languageForStates,
+  suggestAgent,
+} from "./agent-language";
 
 test("reads the language out of an agent name", () => {
   strictEqual(detectAgentLanguage("Purple Dots Telugu Inbound"), "Telugu");
@@ -41,68 +40,22 @@ test("an unmapped state never resolves, even beside a mapped one", () => {
   deepStrictEqual(r.unknownStates, ["West Bengal"]);
 });
 
-test("picks the outbound agent of the cohort's language", () => {
-  const s = suggestAgent(AGENTS, ["Telangana"]);
-  strictEqual(s.agent?.agent_id, "3");
-  strictEqual(s.language, "Telugu");
-  strictEqual(s.why, "Telugu — matches Telangana.");
-});
-
-test("prefers outbound over the inbound half of a pair", () => {
-  const s = suggestAgent([AGENTS[3]!, AGENTS[2]!], ["Telangana"]);
-  strictEqual(s.agent?.name, "Purple Dots Telugu");
-});
-
-test("never falls back to an inbound agent, even as the only one", () => {
-  // A launch places outbound calls. Dialling out with the inbound half of a pair is a real
-  // call to a real person with the wrong script, so "none" is the only safe answer here.
-  const s = suggestAgent([AGENTS[3]!], ["Telangana"]);
-  strictEqual(s.agent, null);
-  strictEqual(s.why, "No Telugu outbound agent on this Raya account. Choose one yourself.");
-});
-
-test("no state filter suggests nothing and says so", () => {
-  const s = suggestAgent(AGENTS, []);
-  strictEqual(s.agent, null);
-  strictEqual(s.why, "Filter the cohort by state and an agent is chosen for you.");
-});
-
-test("a mixed-language cohort suggests nothing and names both", () => {
-  const s = suggestAgent(AGENTS, ["Uttar Pradesh", "Telangana"]);
-  strictEqual(s.agent, null);
-  strictEqual(s.why, "This cohort spans Hindi and Telugu. Choose one agent yourself.");
-});
-
-test("a language with no agent on the account says which language is missing", () => {
-  const s = suggestAgent(AGENTS, ["Karnataka"]);
-  strictEqual(s.agent, null);
-  strictEqual(s.language, "Kannada");
-  strictEqual(s.why, "No Kannada outbound agent on this Raya account. Choose one yourself.");
-});
-
-test("an empty agent list never crashes and never guesses", () => {
-  const s = suggestAgent([], ["Uttar Pradesh"]);
-  strictEqual(s.agent, null);
-  strictEqual(s.why, "No Hindi outbound agent on this Raya account. Choose one yourself.");
-});
-
-test("three states of one language read naturally", () => {
-  const s = suggestAgent(AGENTS, ["Uttar Pradesh", "Bihar", "Madhya Pradesh"]);
-  strictEqual(s.agent?.agent_id, "1");
-  strictEqual(s.why, "Hindi — matches Uttar Pradesh, Bihar and Madhya Pradesh.");
-});
-
 /**
- * The live ALIMCO account on 28 Dec 2026 held 30 agents, 11 of them scratch builds. Before the
- * filter below, suggestAgent auto-selected a "… Tester - Purple Dots" for Assam, Karnataka,
- * Maharashtra and Odisha. These names are taken from that account verbatim.
+ * Real ids and names from the live ALIMCO account, read on 28 Dec 2026. The two "Disability
+ * Support" bots and the TEST copy are included on purpose: name-ranking used to choose them.
  */
-const LIVE_SHAPED = [
-  { agent_id: "t1", name: "Kannada Tester - Purple Dots" },
-  { agent_id: "t2", name: "TEST SLIM Purple Dots ALIMCO Hindi Outbound" },
-  { agent_id: "t3", name: "Testing Agent- Purple Dots" },
-  { agent_id: "t4", name: "Purple Dots Assamese Outbound Minified" },
-  { agent_id: "p1", name: "Purple Dots Kannada Outbound 221020260256" },
+const HINDI = { agent_id: "7ecc138a-8f9d-40e8-b35c-e7b6971dbd01", name: "Hindi-Purple-Dots-Outbound-290720261133" };
+const ASSAMESE = { agent_id: "be342a77-3e9d-41fe-b2b1-74fec60f9b5a", name: "Purple Dots Assamese Outbound" };
+const TELUGU = { agent_id: "fa365d04-7ed2-4233-82f1-bec9c04abc09", name: "Purple Dots Telugu Outbound-241020260101" };
+const LIVE = [
+  HINDI,
+  ASSAMESE,
+  TELUGU,
+  { agent_id: "a1567240-0000-0000-0000-000000000000", name: "Hindi-Purple-Dots-Inbound-061020261110" },
+  { agent_id: "380a8ff4-0000-0000-0000-000000000000", name: "Purple Dots Assamese Inbound" },
+  { agent_id: "5c2076a7-edfa-4892-a353-730e39b7ecf2", name: "TEST Jonaki Purple Dots Assamese Outbound (voice test)" },
+  { agent_id: "a0a6cda1-0000-0000-0000-000000000000", name: "Disability Support (Hindi) - Needs Assessment & Support Centre Connect" },
+  { agent_id: "c52ff8a5-0000-0000-0000-000000000000", name: "Disability Support (Assamese) - Needs Assessment & Support Centre Connect" },
 ];
 
 test("marks a scratch build from its name", () => {
@@ -115,28 +68,71 @@ test("marks a scratch build from its name", () => {
   strictEqual(isTestAgent("Purple-dots-with-APIs-V2-Latest"), false);
 });
 
-test("never suggests a test bot when a real one exists", () => {
-  const s = suggestAgent(LIVE_SHAPED, ["Karnataka"]);
-  strictEqual(s.agent?.agent_id, "p1");
+test("every mapped language names exactly one campaign bot", () => {
+  deepStrictEqual(Object.keys(CAMPAIGN_AGENT_BY_LANGUAGE).sort(), ["Assamese", "Hindi", "Kannada", "Marathi", "Odia", "Telugu"]);
+  const ids = Object.values(CAMPAIGN_AGENT_BY_LANGUAGE);
+  strictEqual(new Set(ids).size, ids.length, "two languages must never share one bot");
 });
 
-test("suggests nothing rather than a test bot when only test bots exist", () => {
-  const s = suggestAgent(LIVE_SHAPED, ["Uttar Pradesh"]);
-  strictEqual(s.agent, null);
-  strictEqual(s.why, "Every Hindi agent on this account is a test build. Choose one yourself.");
+test("picks the recorded campaign bot for the cohort's language", () => {
+  const s = suggestAgent(LIVE, ["Telangana"]);
+  strictEqual(s.agent?.agent_id, TELUGU.agent_id);
+  strictEqual(s.why, "Telugu — matches Telangana.");
 });
 
-test("two real agents for one language are named, not silently ranked", () => {
-  // Alphabetical order would have picked "Disability Support (Hindi)" over the ALIMCO master.
-  // Neither is wrong on its face, so the account has no single right answer and the human picks.
-  const s = suggestAgent([
-    { agent_id: "h1", name: "Hindi-Purple-Dots-Outbound-290720261133" },
-    { agent_id: "h2", name: "Disability Support (Hindi) - Needs Assessment & Support Centre Connect" },
-  ], ["Uttar Pradesh"]);
+test("picks the Hindi master, not the similarly-named Disability Support bot", () => {
+  // Alphabetically "Disability Support (Hindi)" sorts first, which is what the old name-ranking
+  // chose for every Hindi cohort. Aryan confirmed 7ecc138a is the master on 28 Dec.
+  const s = suggestAgent(LIVE, ["Uttar Pradesh"]);
+  strictEqual(s.agent?.agent_id, HINDI.agent_id);
+});
+
+test("picks the live Assamese bot, not the test copy or the Disability Support one", () => {
+  const s = suggestAgent(LIVE, ["Assam"]);
+  strictEqual(s.agent?.agent_id, ASSAMESE.agent_id);
+});
+
+test("never suggests an inbound bot, even when it is the only one for the language", () => {
+  const inboundOnly = LIVE.filter((a) => isInboundAgent(a.name));
+  const s = suggestAgent(inboundOnly, ["Uttar Pradesh"]);
   strictEqual(s.agent, null);
-  strictEqual(s.language, "Hindi");
-  strictEqual(
-    s.why,
-    "2 Hindi agents could run this: Disability Support (Hindi) - Needs Assessment & Support Centre Connect and Hindi-Purple-Dots-Outbound-290720261133. Choose one yourself.",
-  );
+  strictEqual(s.why, "The Hindi campaign bot is not on this Raya account. Choose one yourself.");
+});
+
+test("a campaign bot missing from the account suggests nothing", () => {
+  const s = suggestAgent([TELUGU], ["Karnataka"]);
+  strictEqual(s.agent, null);
+  strictEqual(s.language, "Kannada");
+  strictEqual(s.why, "The Kannada campaign bot is not on this Raya account. Choose one yourself.");
+});
+
+test("an empty agent list never crashes and never guesses", () => {
+  const s = suggestAgent([], ["Uttar Pradesh"]);
+  strictEqual(s.agent, null);
+  strictEqual(s.why, "The Hindi campaign bot is not on this Raya account. Choose one yourself.");
+});
+
+test("a bot renamed into a test build is refused even though its id still matches", () => {
+  const renamed = [{ agent_id: HINDI.agent_id, name: "TEST Hindi-Purple-Dots-Outbound" }];
+  const s = suggestAgent(renamed, ["Uttar Pradesh"]);
+  strictEqual(s.agent, null);
+  strictEqual(s.why, "The Hindi campaign bot now reads as a test or inbound build. Choose one yourself.");
+});
+
+test("no state filter suggests nothing and says so", () => {
+  const s = suggestAgent(LIVE, []);
+  strictEqual(s.agent, null);
+  strictEqual(s.why, "Filter the cohort by state and an agent is chosen for you.");
+});
+
+test("a mixed-language cohort suggests nothing and names both", () => {
+  const s = suggestAgent(LIVE, ["Uttar Pradesh", "Telangana"]);
+  strictEqual(s.agent, null);
+  strictEqual(s.why, "This cohort spans Hindi and Telugu. Choose one agent yourself.");
+});
+
+test("three states of one language read naturally", () => {
+  const s = suggestAgent(LIVE, ["Uttar Pradesh", "Bihar", "Madhya Pradesh"]);
+  strictEqual(s.agent?.agent_id, HINDI.agent_id);
+  strictEqual(s.why, "Hindi — matches Uttar Pradesh, Bihar and Madhya Pradesh.");
 });

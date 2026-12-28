@@ -74,6 +74,35 @@ export function isTestAgent(name: string): boolean {
   return TEST_MARKERS.test(name);
 }
 
+/**
+ * The outbound bot a campaign dials, per language, by Raya agent id.
+ *
+ * Given by Aryan on 28 Dec 2026 for the ALIMCO account; every id below was then resolved
+ * against the live list of 30 agents the same day, so none of these are guesses.
+ *
+ * "Master" in his note means PROMPT LINEAGE, not what a launch dials. Prompt changes are
+ * authored on the Hindi master and copied out to each language bot, never back. A campaign in
+ * Assam still dials the Assamese bot, because the call has to be in Assamese.
+ *
+ * Deliberately absent, and so never auto-selected:
+ *  - the inbound halves (Hindi a1567240, Assamese 380a8ff4) — a launch dials out
+ *  - 5c2076a7 "TEST Jonaki ..." — the Assamese test copy
+ *  - both "Disability Support (...)" bots — not part of the live Purple Dots family, and these
+ *    are exactly what name-ranking used to pick for Hindi and Assamese
+ *  - the EkStep [LATEST] Hindi fix-trial bots (789d2df0, 92b075bd) — not on this account
+ *
+ * A language absent here suggests nothing rather than falling back to a name match. A bot new
+ * enough to be missing from this map should be chosen by a person once before it dials anyone.
+ */
+export const CAMPAIGN_AGENT_BY_LANGUAGE: Readonly<Record<string, string>> = {
+  Assamese: "be342a77-3e9d-41fe-b2b1-74fec60f9b5a",
+  Hindi: "7ecc138a-8f9d-40e8-b35c-e7b6971dbd01",
+  Kannada: "1e5274b7-ba11-4df1-ba34-32755f67266b",
+  Marathi: "8927ac22-c00c-4648-ba6b-dcd0813375cd",
+  Odia: "aaa59c23-8acd-49d1-951a-cdf42cb8ac07",
+  Telugu: "fa365d04-7ed2-4233-82f1-bec9c04abc09",
+};
+
 export interface LanguageResolution {
   language: string | null;
   /** States selected that STATE_LANGUAGE has no entry for. */
@@ -124,26 +153,18 @@ export function suggestAgent(agents: readonly AgentLike[], states: readonly stri
   if (!language) {
     return { agent: null, language: null, why: `This cohort spans ${list(languages)}. Choose one agent yourself.` };
   }
-  const matches = agents.filter((a) => detectAgentLanguage(a.name) === language);
-  // An inbound bot must never be dialled out, so this is a filter and not a preference: if the
-  // only agents for a language are inbound, the answer is "none", not the inbound one.
-  const outbound = matches.filter((a) => !isInboundAgent(a.name));
-  const candidates = outbound.filter((a) => !isTestAgent(a.name));
-  if (!candidates.length) {
-    const why = outbound.length
-      ? `Every ${language} agent on this account is a test build. Choose one yourself.`
-      : `No ${language} outbound agent on this Raya account. Choose one yourself.`;
-    return { agent: null, language, why };
+  const wanted = CAMPAIGN_AGENT_BY_LANGUAGE[language];
+  if (!wanted) {
+    return { agent: null, language, why: `No campaign bot is recorded for ${language}. Choose one yourself.` };
   }
-  // More than one real agent for the language means the account has no single right answer and
-  // alphabetical order would decide it silently. Name them and let the human pick.
-  if (candidates.length > 1) {
-    const names = candidates.map((a) => a.name).sort((a, b) => a.localeCompare(b));
-    return {
-      agent: null,
-      language,
-      why: `${candidates.length} ${language} agents could run this: ${list(names)}. Choose one yourself.`,
-    };
+  const pick = agents.find((a) => a.agent_id === wanted);
+  if (!pick) {
+    return { agent: null, language, why: `The ${language} campaign bot is not on this Raya account. Choose one yourself.` };
   }
-  return { agent: candidates[0]!, language, why: `${language} — matches ${list(states)}.` };
+  // Belt and braces: the map holds ids, so a bot renamed into a test build would still be found
+  // by id. Dialling real people is not the place to trust one source.
+  if (isInboundAgent(pick.name) || isTestAgent(pick.name)) {
+    return { agent: null, language, why: `The ${language} campaign bot now reads as a test or inbound build. Choose one yourself.` };
+  }
+  return { agent: pick, language, why: `${language} — matches ${list(states)}.` };
 }
