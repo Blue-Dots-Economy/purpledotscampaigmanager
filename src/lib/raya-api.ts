@@ -1,4 +1,10 @@
-const BASE_URL = "https://v1.getraya.app/api";
+/**
+ * Raya host. The Purple bots moved to a second Raya account on 2026-09-22 and the old account
+ * (v1) kept only one retired agent, which is why the launch wizard lists none. Set RAYA_BASE_URL
+ * to the account that holds the live bots; the default is the historical value, so an unset
+ * environment behaves exactly as before.
+ */
+const BASE_URL = (process.env.RAYA_BASE_URL?.trim().replace(/\/+$/, "") || "https://v1.getraya.app/api");
 
 export class RayaApiError extends Error {
   status: number;

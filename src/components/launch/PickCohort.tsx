@@ -57,7 +57,12 @@ export function PickCohort({ state, onChange, locked, onUse }: {
       {options.data && <>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {selectors.map(([key, label]) => key === "districts"
-            ? <MultiSelect key={key} label={label} values={districtsForStates(allDistricts, selectedStates)} selected={state.districts ?? []} onChange={values => set(key, values)} />
+            ? (() => {
+              const districts = districtsForStates(allDistricts, selectedStates);
+              // A district name is only unique within its state, so say when the list spans every state.
+              const hint = selectedStates.length ? undefined : `All ${districts.length} districts — pick a state to narrow.`;
+              return <MultiSelect key={key} label={label} values={districts} selected={state.districts ?? []} onChange={values => set(key, values)} hint={hint} />;
+            })()
             : <MultiSelect key={key} label={label} values={options.data[key]} selected={state[key] ?? []} onChange={values => key === "states"
               ? onChange({ ...state, states: values, districts: districtsAfterStateChange(allDistricts, selectedStates, values, state.districts ?? []) })
               : set(key, values)} />)}
@@ -93,7 +98,7 @@ export function PickCohort({ state, onChange, locked, onUse }: {
   );
 }
 
-function MultiSelect({ label, values, selected, onChange }: { label: string; values: string[]; selected: string[]; onChange: (values: string[]) => void }) {
+function MultiSelect({ label, values, selected, onChange, hint }: { label: string; values: string[]; selected: string[]; onChange: (values: string[]) => void; hint?: string }) {
   const [search, setSearch] = useState("");
   const visible = values.filter(value => value.toLowerCase().includes(search.toLowerCase()));
   return <div className="min-w-0 space-y-1.5">
@@ -105,5 +110,6 @@ function MultiSelect({ label, values, selected, onChange }: { label: string; val
         {!!selected.length && <Button variant="ghost" size="sm" onClick={() => onChange([])}>Clear selection</Button>}
       </PopoverContent>
     </Popover>
+    {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
   </div>;
 }
