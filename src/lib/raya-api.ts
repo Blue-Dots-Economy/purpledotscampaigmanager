@@ -19,7 +19,7 @@ export const rayaBaseUrl = () => BASE_URL;
  * The key alone does NOT select the account: it has to match the host above. A key from the
  * ALIMCO account pointed at v1.getraya.app returns an empty agent list, not an error.
  */
-export const RAYA_KEY_NAMES = ["RAYA_API_KEY_ALIMCO", "RAYA_API_KEY"] as const;
+export const RAYA_KEY_NAMES = ["RAYA_API_KEY_ALIMCO_2", "RAYA_API_KEY_ALIMCO", "RAYA_API_KEY"] as const;
 
 export function rayaApiKey(env: Record<string, string | undefined> = process.env): string | undefined {
   for (const name of RAYA_KEY_NAMES) {

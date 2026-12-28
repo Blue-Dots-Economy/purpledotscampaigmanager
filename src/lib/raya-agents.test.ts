@@ -71,6 +71,9 @@ test("Registration failure is logged and never rejects the launch", async () => 
 });
 test("the Raya key prefers the ALIMCO name, then the older one", () => {
   strictEqual(rayaApiKey({ RAYA_API_KEY_ALIMCO: "new", RAYA_API_KEY: "old" }), "new");
+  // ALIMCO_2 is the key made in the right Raya team; it must win over the one made in the wrong one.
+  strictEqual(rayaApiKey({ RAYA_API_KEY_ALIMCO_2: "newest", RAYA_API_KEY_ALIMCO: "new", RAYA_API_KEY: "old" }), "newest");
+  strictEqual(rayaApiKey({ RAYA_API_KEY_ALIMCO_2: "  ", RAYA_API_KEY_ALIMCO: "new" }), "new");
   strictEqual(rayaApiKey({ RAYA_API_KEY: "old" }), "old");
   // A variable left blank or whitespace-only on Vercel must not shadow a real key.
   strictEqual(rayaApiKey({ RAYA_API_KEY_ALIMCO: "   ", RAYA_API_KEY: "old" }), "old");
