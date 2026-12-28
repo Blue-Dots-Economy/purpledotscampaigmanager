@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fetchCohortOptions, fetchCohortPreview } from "@/lib/cohort.functions";
 import { buildCohortFilter, districtsForStates, districtsAfterStateChange, type CohortUiState, type CohortArrayKey, type LockedCohort } from "@/lib/cohort-live";
@@ -121,14 +122,24 @@ export function PickCohort({ state, onChange, locked, onUse }: {
               <MetricCard label="Called before" value={preview.data.called_before} sub="would be re-contacted" />
               <MetricCard label="Known location" value={preview.data.located_total} sub={`${preview.data.total ? Math.round((preview.data.located_total / preview.data.total) * 100) : 0}% of the cohort`} />
             </div>
-            <h5 className="mb-2 mt-5 text-sm font-medium">Sample · {preview.data.sample.length} of {fmt(preview.data.total)}</h5>
-            <div className="overflow-x-auto"><Table>
+            {/* Most people never need the rows; they want the count and the button. Closed by
+                default, and the trigger still carries the numbers. Asked for by Aryan, 28 Dec 2026. */}
+            <Collapsible className="mt-5">
+              <CollapsibleTrigger className="group flex w-full cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm font-medium transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
+                <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform duration-300 ease-out group-data-[state=open]:rotate-180 motion-reduce:transition-none" />
+                Sample rows
+                <span className="ml-auto text-xs font-normal text-muted-foreground">{preview.data.sample.length} of {fmt(preview.data.total)}</span>
+              </CollapsibleTrigger>
+              <CollapsibleContent className="pd-collapse overflow-hidden">
+            <div className="mt-3 overflow-x-auto"><Table>
               <TableHeader><TableRow className="bg-muted/40 hover:bg-muted/40">{["Item ID", "Organisation", "State", "District", "Band", "Calls made", "Completion", "Last call date", "Categories"].map(label => <TableHead key={label} className="whitespace-nowrap text-xs uppercase tracking-wider">{label}</TableHead>)}</TableRow></TableHeader>
               <TableBody>{preview.data.sample.map(row => <TableRow key={row.item_id}>
                 <TableCell className="whitespace-nowrap font-mono text-xs">{row.item_id}</TableCell>
                 <TableCell className="min-w-40">{row.org_name ?? "—"}</TableCell><TableCell>{row.state ?? "—"}</TableCell><TableCell>{row.district ?? "—"}</TableCell><TableCell>{row.band ?? "—"}</TableCell><TableCell className="tabular-nums">{row.calls_made}</TableCell><TableCell className="tabular-nums">{row.completion ?? "—"}</TableCell><TableCell className="whitespace-nowrap">{row.last_call_date ?? "—"}</TableCell><TableCell className="min-w-40">{row.categories.join(", ") || "—"}</TableCell>
               </TableRow>)}{preview.data.sample.length === 0 && <TableRow><TableCell colSpan={9} className="text-muted-foreground">No people match these filters.</TableCell></TableRow>}</TableBody>
             </Table></div>
+              </CollapsibleContent>
+            </Collapsible>
           </>}
         </div>
       </>}

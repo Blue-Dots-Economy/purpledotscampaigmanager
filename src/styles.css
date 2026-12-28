@@ -212,3 +212,11 @@
 @keyframes pd-ring { from { opacity: .8; transform: scale(1); } to { opacity: 0; transform: scale(1.22); } }
 .pd-ring { animation: pd-ring .7s cubic-bezier(.16, 1, .3, 1); }
 @media (prefers-reduced-motion: reduce) { .pd-ring { animation: none; opacity: 0; } }
+
+/* Disclosure for the cohort sample table. Height is a layout property, but a disclosure has
+   nothing else to animate; Radix supplies the measured height. */
+@keyframes pd-collapse-down { from { height: 0; opacity: 0; } to { height: var(--radix-collapsible-content-height); opacity: 1; } }
+@keyframes pd-collapse-up { from { height: var(--radix-collapsible-content-height); opacity: 1; } to { height: 0; opacity: 0; } }
+.pd-collapse[data-state="open"] { animation: pd-collapse-down .25s cubic-bezier(.16, 1, .3, 1); }
+.pd-collapse[data-state="closed"] { animation: pd-collapse-up .2s cubic-bezier(.16, 1, .3, 1); }
+@media (prefers-reduced-motion: reduce) { .pd-collapse[data-state] { animation: none; } }
