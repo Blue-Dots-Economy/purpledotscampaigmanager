@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { CallRow } from "@/programs/data";
 import type { ProgramId } from "@/programs/registry";
+import type { DistrictPlace } from "./campaign-geography";
 import { ENABLE_CAMPAIGN_DISTRICT_SCOPING, resolveCampaignDistrictScope, campaignScopedState, type CampaignDistrictScope } from "./campaign-district-scope";
 
 async function campaignScope() {
@@ -1215,6 +1216,10 @@ export const fetchKkbCallOutcomes = createServerFn({ method: "GET" })
 
 export interface ProgramFilterOptions {
   cities: string[];
+  /** States that have at least one campaign, A–Z. */
+  states: string[];
+  /** Every district with the state it sits in — the only place that pairing lives. */
+  districts: DistrictPlace[];
   campaignTypes: string[];
   channels: string[];
 }
@@ -1222,6 +1227,17 @@ export interface ProgramFilterOptions {
 const toStringArray = (v: unknown): string[] =>
   Array.isArray(v)
     ? v.flatMap((x) => (typeof x === "string" && x.trim() ? [x] : []))
+    : [];
+
+const toPlaces = (v: unknown): DistrictPlace[] =>
+  Array.isArray(v)
+    ? v.flatMap((x) => {
+        if (!x || typeof x !== "object") return [];
+        const { district, state } = x as Record<string, unknown>;
+        return typeof district === "string" && district.trim() && typeof state === "string" && state.trim()
+          ? [{ district, state }]
+          : [];
+      })
     : [];
 
 export const fetchProgramFilterOptions = createServerFn({ method: "GET" })
@@ -1234,15 +1250,17 @@ export const fetchProgramFilterOptions = createServerFn({ method: "GET" })
       } as never);
       if (error) throw new Error(error.message);
       if (!rpcData || typeof rpcData !== "object") {
-        return { cities: [], campaignTypes: [], channels: [] };
+        return { cities: [], states: [], districts: [], campaignTypes: [], channels: [] };
       }
       const o = rpcData as Record<string, unknown>;
       return {
         cities: toStringArray(o.cities),
+        states: toStringArray(o.states),
+        districts: toPlaces(o.districts),
         campaignTypes: toStringArray(o.campaignTypes),
         channels: toStringArray(o.channels),
       };
     } catch {
-      return { cities: [], campaignTypes: [], channels: [] };
+      return { cities: [], states: [], districts: [], campaignTypes: [], channels: [] };
     }
   });

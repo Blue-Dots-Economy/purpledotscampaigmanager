@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { overviewDefaultDateRange } from "@/lib/overview-date-range";
 import { useProgram } from "@/programs/context";
 import { useProgramAggregates } from "@/programs/useProgramAggregates";
 import { ProgramAnalytics } from "@/components/metrics/ProgramAnalytics";
@@ -25,9 +24,12 @@ export const Route = createFileRoute("/")({
 
 function Overview() {
   const { config } = useProgram();
+  // Opens on every campaign ever run, nationwide. The date control's presets
+  // narrow it; nothing narrows it for the user before they ask.
   const [filters, setFilters] = useState<OverviewFilterValue>(() => ({
     state: "all",
-    ...overviewDefaultDateRange(),
+    dateFrom: null,
+    dateTo: null,
     campaignType: "all",
     channel: "all",
   }));
@@ -47,7 +49,7 @@ function Overview() {
         onClearFilters={() =>
           setFilters({
             state: "all",
-            dateFrom: null,
+                    dateFrom: null,
             dateTo: null,
             campaignType: "all",
             channel: "all",

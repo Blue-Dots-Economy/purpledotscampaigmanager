@@ -10,6 +10,15 @@ import { useProgram } from "@/programs/context";
 import { useProgramFilterOptions } from "@/programs/useProgramAggregates";
 import type { CampaignDistrictScope } from "@/lib/campaign-district-scope";
 import { campaignChannelOptions } from "@/lib/campaign-channel";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  ALL_PLACES,
+  chooseDistrict,
+  chooseState,
+  districtsOfState,
+  selectedDistrict,
+  selectedState,
+} from "@/lib/campaign-geography";
 
 export type StateValue = string;
 export type CampaignTypeValue = string;
@@ -48,9 +57,16 @@ export function OverviewFilters({
   const { config } = useProgram();
   const { data: options } = useProgramFilterOptions(config);
   const channelOptions = campaignChannelOptions(options?.channels);
-  const stateOptions = useMemo(
-    () => [{ value: "all", label: "All states" }, ...(options?.cities ?? []).map((c) => ({ value: c, label: c }))],
-    [options?.cities],
+  // One filter value carries the narrowest place chosen — "all", a state, or a
+  // district — because that is exactly what the queries take. The two controls
+  // read their own position back out of it, so they can never disagree.
+  const places = useMemo(() => options?.districts ?? [], [options?.districts]);
+  const stateList = useMemo(() => options?.states ?? [], [options?.states]);
+  const currentState = selectedState(places, value.state);
+  const currentDistrict = selectedDistrict(places, value.state);
+  const districtList = useMemo(
+    () => districtsOfState(places, currentState),
+    [places, currentState],
   );
 
   const range: DateRange | undefined = useMemo(() => {
@@ -91,32 +107,55 @@ export function OverviewFilters({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {/* State segmented control */}
+      {/* Place: state, then district within it */}
       {districtScope?.district ? (
         <Button variant="outline" size="sm" disabled aria-label={`District: ${districtScope.district}`}>
           District: {districtScope.district}
         </Button>
-      ) : (options?.cities.length ?? 0) > 0 && (
-      <div className="inline-flex rounded-md border border-border bg-card p-0.5 text-xs">
-        {stateOptions.map((opt) => {
-          const active = value.state === opt.value;
-          return (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => onChange({ ...value, state: opt.value })}
-              className={cn(
-                "px-3 py-1.5 rounded transition-colors",
-                active
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
+      ) : (
+        <>
+          {stateList.length > 0 && (
+            <Select
+              value={currentState}
+              onValueChange={(next) => onChange({ ...value, state: chooseState(next) })}
             >
-              {opt.label}
-            </button>
-          );
-        })}
-      </div>
+              <SelectTrigger className="h-8 w-[160px] text-xs" aria-label="State">
+                <SelectValue placeholder="All states" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_PLACES}>All states</SelectItem>
+                {stateList.map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {s}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+
+          {districtList.length > 0 && (
+            <Select
+              value={currentDistrict}
+              onValueChange={(next) =>
+                onChange({ ...value, state: chooseDistrict(next, currentState) })
+              }
+            >
+              <SelectTrigger className="h-8 w-[200px] text-xs" aria-label="District">
+                <SelectValue placeholder="All districts" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_PLACES}>
+                  {currentState === ALL_PLACES ? "All districts" : `All of ${currentState}`}
+                </SelectItem>
+                {districtList.map((d) => (
+                  <SelectItem key={d} value={d}>
+                    {d}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </>
       )}
 
       {/* Channel segmented control (KKB only) */}
