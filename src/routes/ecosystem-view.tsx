@@ -33,7 +33,6 @@ import {
 import { Panel } from "@/components/Panel";
 import { MetricCard } from "@/components/metrics/MetricCard";
 import { NATIONAL_REGION, RegionSelector, type RegionValue } from "@/components/ecosystem/RegionSelector";
-import { OnboardingTab } from "@/components/ecosystem/OnboardingTab";
 import { useEcosystemOverview } from "@/hooks/useEcosystemOverview";
 import {
   connectionWindowLabel,
@@ -127,8 +126,14 @@ function LiveChip({ first, last }: { first: string; last: string }) {
 }
 
 function EcosystemView() {
-  // District filtering is disabled: the live data has no location field yet,
-  // so every figure below is national. The selector stays visible but disabled.
+  // District filtering is disabled, and the selector's onChange deliberately
+  // discards the value, because nothing downstream can take a district: all four
+  // ecosystem queries are national roll-ups with no region argument.
+  // The old reason -- "the live data has no location field" -- is out of date.
+  // purple_items does carry district and state now, but only for 935 of 1,123
+  // providers and 46,740 of 259,721 seekers, and across 414 district spellings
+  // ("Hydrabad" alongside Hyderabad). Turning this on before that is reconciled
+  // would quietly drop four fifths of the seekers out of every figure.
   const [region] = useState<RegionValue>(NATIONAL_REGION);
   const query = useEcosystemOverview();
   const data = query.data ?? null;
@@ -140,7 +145,7 @@ function EcosystemView() {
         <div className="flex flex-wrap items-center gap-2">
           <RegionSelector value={region} onChange={() => {}} disabled />
           <span className="text-xs text-muted-foreground max-w-[280px]">
-            District filtering is off — the live data has no district information yet, so all figures are national.
+            District filtering is off — most seeker profiles have no district recorded yet, so all figures here are national.
           </span>
           {data ? <LiveChip first={data.totals.firstConnection} last={data.totals.lastConnection} /> : null}
           <TabsList>
@@ -155,12 +160,6 @@ function EcosystemView() {
               className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
             >
               Seekers
-            </TabsTrigger>
-            <TabsTrigger
-              value="onboarding"
-              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-            >
-              Onboarding
             </TabsTrigger>
             <TabsTrigger
               value="needs"
@@ -227,10 +226,6 @@ function EcosystemView() {
             <TotalsRow data={data} />
             <GapSummary data={data} />
             <SeekersGapPanel rows={toSeekerGapRows(data.categories)} />
-          </TabsContent>
-
-          <TabsContent value="onboarding" className="space-y-6 mt-0">
-            <OnboardingTab region={region} />
           </TabsContent>
         </>
       ))}
